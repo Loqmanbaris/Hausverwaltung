@@ -14,7 +14,7 @@ class Invoice extends Model
     protected $attributes = ['type' => '380', 'status' => 'entwurf', 'recipient_kind' => 'free', 'tax_mode' => 'regel'];
 
     protected $fillable = [
-        'number', 'type', 'status', 'recipient_kind', 'tenant_id', 'owner_id', 'buyer', 'seller', 'tax_mode', 'issued_on', 'due_on',
+        'number', 'type', 'status', 'recipient_kind', 'tenant_id', 'owner_id', 'customer_id', 'buyer', 'seller', 'tax_mode', 'issued_on', 'due_on',
         'delivery_from', 'delivery_to', 'buyer_reference', 'note', 'original_id', 'net', 'vat', 'gross', 'xml', 'sent_on', 'paid_on', 'finalized_at', 'created_by',
     ];
 
@@ -30,6 +30,11 @@ class Invoice extends Model
     public function lines(): HasMany
     {
         return $this->hasMany(InvoiceLine::class)->orderBy('pos')->orderBy('id');
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(InvoiceCustomer::class, 'customer_id');
     }
 
     public function tenant(): BelongsTo

@@ -2,6 +2,12 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Kunden für Rechnungen
+1. Neue Kundenliste unter Rechnungen → „Kunden“: Firmen oder Personen (z. B. Mieter einer Monteurwohnung) mit Name, Anschrift, Land, E-Mail, Telefon, USt-IdNr. und Kundennummer (K1001, K1002 …).
+2. „Rechnung erstellen“: Kunde aus „Gespeicherter Kunde“ wählen. Bei „Neuer Kunde“ ist der Haken „als Kunde speichern“ gesetzt, der Kunde landet dann gleich in der Liste. Kundennummer steht in der Maske.
+3. Geänderte Kundendaten gelten für neue Rechnungen, geschriebene Rechnungen behalten ihre Anschrift. Löschen eines Kunden lässt seine Rechnungen bestehen.
+Migration 2026_11_25_000001_create_invoice_customers. Selbsttest: rechnung:selbsttest
+
 ## Rechnungen im Aussehen der Vorlage (RE013) mit PDF
 1. Positionen wie in der Excel-Vorlage: Anzahl, Bezeichnung, Zeitraum (von/bis), Personen, a (Einzelpreis), Preis. Preis = Anzahl × Personen × a (Personen leer = 1). Je Position eine Zusatzzeile, z. B. die Anschrift der Unterkunft. Das Formular rechnet den Preis gleich mit.
 2. PDF und Druckansicht sehen aus wie die Vorlage: Schriftzug „Baris / Immobilienverwaltung“ in Schwarz und Petrol, Absender rechts, hellblaue Fläche, Tabelle, Zwischensumme, Steuersatz, Zusätzliche Kosten, Gesamtbetrag, Bank und Steuernummer unten. PDF jetzt auch für Entwürfe („PDF (Entwurf)“).
