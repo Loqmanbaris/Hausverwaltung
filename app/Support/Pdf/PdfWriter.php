@@ -104,6 +104,12 @@ class PdfWriter
         $this->out(sprintf('q %s%s%.2F w %.2F %.2F %.2F %.2F re %s Q', $fill ? self::color($fill).' rg ' : '', $stroke ? self::color($stroke).' RG ' : '', $lw, $x, self::H - $y - $h, $w, $h, $op));
     }
 
+    /** Fläche hinter allem, was auf der aktuellen Seite schon steht (z. B. Hintergrundfarbe, deren Höhe erst am Ende feststeht). */
+    public function underlay(float $x, float $y, float $w, float $h, string $fill): void
+    {
+        $this->pages[$this->current] = sprintf("q %s rg %.2F %.2F %.2F %.2F re f Q\n", self::color($fill), $x, self::H - $y - $h, $w, $h).$this->pages[$this->current];
+    }
+
     /** JPEG-Bild einbetten; $key dient dem Wiederverwenden. */
     public function image(string $key, string $jpeg, int $pw, int $ph, float $x, float $y, float $w, float $h): void
     {

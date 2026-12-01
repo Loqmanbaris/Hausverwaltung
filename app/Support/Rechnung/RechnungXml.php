@@ -34,7 +34,7 @@ class RechnungXml
         $b = (array) $inv->buyer;
         $lines = [];
         foreach ($inv->lines as $l) {
-            $lines[] = ['model' => $l, 'net' => Berechnung::lineNet((float) $l->quantity, (float) $l->unit_net), 'rate' => (float) $l->vat_rate, 'exemption' => $l->exemption];
+            $lines[] = ['model' => $l, 'net' => $l->netCents(), 'rate' => (float) $l->vat_rate, 'exemption' => $l->exemption];
         }
         $sum = Berechnung::summary($lines);
         $type = (int) $inv->type === 381 ? 381 : 380;
@@ -195,9 +195,26 @@ class RechnungXml
             $cat = $ln['rate'] > 0 ? 'S' : 'E';
             $w->startElement('cac:InvoiceLine');
             $el('cbc:ID', (string) ($i + 1));
-            $el('cbc:InvoicedQuantity', self::qty((float) $l->quantity), ['unitCode' => (string) $l->unit]);
+            // Mit Personen: berechnete Menge = Anzahl × Personen, damit Menge × Preis = Betrag (BR-CO-10/Positionsprüfung)
+            $el('cbc:InvoicedQuantity', self::qty((float) $l->quantity * $l->personFactor()), ['unitCode' => (string) $l->unit]);
             $el('cbc:LineExtensionAmount', self::amt($ln['net']), ['currencyID' => 'EUR']);
+            if ($l->period_from !== null) {
+                $w->startElement('cac:InvoicePeriod');
+                $el('cbc:StartDate', $l->period_from->format('Y-m-d'));
+                $el('cbc:EndDate', ($l->period_to ?? $l->period_from)->format('Y-m-d'));
+                $w->endElement();
+            }
             $w->startElement('cac:Item');
+            $desc = [];
+            if ($l->persons !== null && (float) $l->persons > 0) {
+                $desc[] = self::qty((float) $l->quantity).' × '.self::qty((float) $l->persons).' Personen';
+            }
+            if (trim((string) $l->detail) !== '') {
+                $desc[] = trim((string) preg_replace('/\s*\R\s*/', ', ', (string) $l->detail));
+            }
+            if ($desc !== []) {
+                $el('cbc:Description', implode(' · ', $desc));
+            }
             $el('cbc:Name', (string) $l->name);
             $w->startElement('cac:ClassifiedTaxCategory');
             $el('cbc:ID', $cat);
@@ -226,7 +243,7 @@ class RechnungXml
         $el('cbc:CityName', (string) $p['city']);
         $el('cbc:PostalZone', (string) $p['zip']);
         $w->startElement('cac:Country');
-        $el('cbc:IdentificationCode', 'DE');
+        $el('cbc:IdentificationCode', Berechnung::countryCode($p['country'] ?? null));
         $w->endElement();
         $w->endElement();
     }

@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', $inv ? 'Entwurf bearbeiten' : 'Neue Rechnung')
+@section('title', $inv ? 'Rechnung bearbeiten' : 'Rechnung erstellen')
 @section('content')
 @include('partials.sd-styles')
 @include('partials.sd-flash')
@@ -7,118 +7,213 @@
   use App\Support\Rechnung\Berechnung;
   $box = 'padding:.55rem;border:1px solid var(--line-strong);border-radius:.5rem;font:inherit;width:100%;box-sizing:border-box';
   $buyer = (array) ($inv?->buyer ?? []);
-  $kind = old('recipient_kind', $inv?->recipient_kind ?? 'tenant');
+  $kind = old('recipient_kind', $inv?->recipient_kind ?? 'free');
   $b = fn (string $k) => old('b_'.$k, $buyer[$k] ?? '');
   $d = fn (string $k) => old($k, $inv?->{$k}?->format('Y-m-d') ?? '');
   $rows = [];
   if (old('lines') !== null) {
-      foreach ((array) old('lines') as $r) { $rows[] = ['name' => $r['name'] ?? '', 'qty' => $r['qty'] ?? '', 'unit' => $r['unit'] ?? 'C62', 'price' => $r['price'] ?? '', 'rate' => $r['rate'] ?? 19, 'exempt' => $r['exempt'] ?? '']; }
+      foreach ((array) old('lines') as $r) { $rows[] = ['name' => $r['name'] ?? '', 'qty' => $r['qty'] ?? '', 'persons' => $r['persons'] ?? '', 'unit' => $r['unit'] ?? 'C62', 'price' => $r['price'] ?? '', 'from' => $r['from'] ?? '', 'to' => $r['to'] ?? '', 'detail' => $r['detail'] ?? '', 'extra' => ! empty($r['extra']), 'rate' => $r['rate'] ?? 19, 'exempt' => $r['exempt'] ?? '']; }
   } else {
-      foreach ($lines as $l) { $rows[] = ['name' => $l->name, 'qty' => rtrim(rtrim(number_format((float) $l->quantity, 3, ',', ''), '0'), ','), 'unit' => $l->unit, 'price' => number_format((float) $l->unit_net, 2, ',', ''), 'rate' => (int) $l->vat_rate, 'exempt' => $l->exemption]; }
+      foreach ($lines as $l) { $rows[] = ['name' => $l->name, 'qty' => rtrim(rtrim(number_format((float) $l->quantity, 3, ',', ''), '0'), ','), 'persons' => $l->persons !== null ? rtrim(rtrim(number_format((float) $l->persons, 2, ',', ''), '0'), ',') : '', 'unit' => $l->unit, 'price' => number_format((float) $l->unit_net, 2, ',', ''), 'from' => $l->period_from?->format('Y-m-d') ?? '', 'to' => $l->period_to?->format('Y-m-d') ?? '', 'detail' => (string) $l->detail, 'extra' => (bool) $l->extra, 'rate' => (int) $l->vat_rate, 'exempt' => $l->exemption]; }
   }
-  while (count($rows) < 4) { $rows[] = ['name' => '', 'qty' => '', 'unit' => 'C62', 'price' => '', 'rate' => 19, 'exempt' => '']; }
+  while (count($rows) < 1) { $rows[] = ['name' => '', 'qty' => '', 'persons' => '', 'unit' => 'C62', 'price' => '', 'from' => '', 'to' => '', 'detail' => '', 'extra' => false, 'rate' => 19, 'exempt' => '']; }
   $klein = $mode === 'klein';
 @endphp
 <style>
-  .iv-row{display:grid;grid-template-columns:2fr .7fr .9fr 1fr .8fr;gap:.5rem;align-items:end;padding:.7rem 0;border-top:1px solid #e5e8ec}
-  .iv-row .full{grid-column:1 / -1}
-  @@media (max-width:700px){.iv-row{grid-template-columns:1fr 1fr}.iv-row .name{grid-column:1 / -1}}
-  .iv-two{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
-  .iv-grid{display:grid;gap:.8rem}
+  /* Design wie Vorlage „Rechnung erstellen“ (Screenshot Inhaber 01.12.2026): Felder mit Beschriftung im Rahmen, dunkle Summenleiste */
+  .rc{display:grid;gap:.75rem;max-width:980px}
+  .rc-top{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+  .rc-top h1{margin:0;font-size:1.45rem}
+  .rc-card{background:var(--surface);border:1px solid var(--line);border-radius:.4rem;padding:1rem;display:grid;gap:.9rem}
+  .rc-cols{display:grid;grid-template-columns:1fr 1fr;gap:.9rem 2.5rem}
+  .rc-col{display:grid;gap:.9rem;align-content:start}
+  .rc-f{position:relative}
+  .rc-f>label{position:absolute;top:-.55rem;left:.55rem;padding:0 .25rem;background:var(--surface);color:var(--muted);font-size:.68rem;line-height:1.1;pointer-events:none;z-index:1}
+  .rc-f input,.rc-f select,.rc-f textarea{width:100%;box-sizing:border-box;font-size:.95rem!important;padding:.6rem .6rem;border:1px solid var(--line-strong);border-radius:.25rem;font:inherit;background:var(--surface);color:var(--ink)}
+  .rc-f input[readonly]{background:var(--paper);color:var(--muted)}
+  .rc-f .pre{position:absolute;left:.65rem;top:.66rem;color:var(--ink)}
+  .rc-f .pre+input{padding-left:2.1rem}
+  .rc-2{display:grid;grid-template-columns:1fr 2fr;gap:.6rem}
+  .rc-2e{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+  .rc-chk{font-size:.85rem;color:var(--muted)}
+  .rc-sw{display:inline-flex;border:1px solid var(--line-strong);border-radius:.25rem;overflow:hidden}
+  .rc-sw label{padding:.35rem .7rem;font-size:.8rem;cursor:pointer;color:var(--ink)}
+  .rc-sw input{display:none}
+  .rc-sw input:checked+span{font-weight:700}
+  .rc-sw label:has(input:checked){background:var(--line)}
+  .rc-pos{border:0;padding:0;overflow:hidden}
+  .rc-lines{padding:1rem 1rem .2rem}
+  .rc-row{display:grid;grid-template-columns:1.8rem minmax(8rem,1fr) 4.2rem 5.4rem 5.8rem 4.4rem 6.6rem 1.4rem;gap:.55rem;align-items:start;padding:.65rem 0;border-bottom:1px dashed var(--line)}
+  .rc-nr{width:1.6rem;height:1.6rem;border-radius:50%;background:var(--line);display:grid;place-items:center;font-size:.8rem;margin-top:.45rem}
+  .rc-sum{text-align:right;font-weight:700;padding-top:.4rem}
+  .rc-sum select{width:auto;margin-top:.3rem;font:inherit;font-size:.72rem;font-weight:700;border:1px solid var(--ink);border-radius:1rem;padding:.08rem .35rem;background:var(--surface);color:var(--ink)}
+  .rc-del{background:none;border:0;cursor:pointer;color:var(--muted);font-size:1.05rem;padding:.45rem 0 0}
+  .rc-more{grid-column:2 / -1}
+  .rc-more summary{cursor:pointer;color:var(--muted);font-size:.82rem}
+  .rc-more-in{display:grid;grid-template-columns:1fr 1fr;gap:.9rem .6rem;padding-top:.8rem}
+  .rc-add{display:flex;justify-content:center;gap:1rem;padding:.8rem 1rem 1rem}
+  .rc-add button{font:inherit;font-size:.8rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;border:1px solid #1a9a55;color:#1a9a55;background:var(--surface);border-radius:.2rem;padding:.45rem .9rem;cursor:pointer}
+  .rc-bar{background:#4a4a4a;color:#fff;display:flex;justify-content:flex-end;align-items:stretch}
+  .rc-bar div{padding:.75rem 1.1rem;text-align:right}
+  .rc-bar small{display:block;font-size:.68rem;opacity:.85}
+  .rc-bar strong{font-size:1.45rem}
+  .rc-bar .net{background:#5a5a5a}
+  .rc-hint{font-size:.8rem;color:var(--muted);margin:0}
+  .rc-foot{display:flex;justify-content:flex-end;align-items:center;gap:1rem;flex-wrap:wrap}
+  .rc-foot .lnk{background:none;border:0;font:inherit;font-size:.8rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--ink);cursor:pointer;text-decoration:none}
+  .rc-foot .go{background:#1a9a55;color:#fff;border:0;border-radius:.2rem;padding:.55rem 1rem;font:inherit;font-size:.8rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;cursor:pointer}
+  @@media (max-width:760px){
+    .rc-cols{grid-template-columns:1fr}
+    .rc-row{grid-template-columns:1.8rem 1fr 1fr 1.6rem}
+    .rc-row .w-name{grid-column:2 / 4;grid-row:1}
+    .rc-row .rc-del{grid-column:4;grid-row:1}
+    .rc-row .w-qty{grid-column:2}.rc-row .w-unit{grid-column:3}
+    .rc-row .w-price{grid-column:2}.rc-row .w-pers{grid-column:3}
+    .rc-row .rc-sum{grid-column:2 / 4}
+    .rc-more-in{grid-template-columns:1fr}
+  }
 </style>
-<div class="sd-head"><h1>{{ $inv ? 'Entwurf bearbeiten' : 'Neue Rechnung' }}</h1></div>
-@if ($klein)<div class="alert warn">Die Rechnungsdaten stehen auf <strong>Kleinunternehmer (§ 19 UStG)</strong>. Alle Positionen werden ohne Umsatzsteuer geschrieben.</div>@endif
-@if ($errors->any())<div class="alert error"><ul style="margin:0 0 0 1.1rem">@foreach ($errors->all() as $m)<li>{{ $m }}</li>@endforeach</ul></div>@endif
-<form method="POST" action="{{ $inv ? route('invoices.update', $inv) : route('invoices.store') }}" class="iv-grid">
+<form method="POST" action="{{ $inv ? route('invoices.update', $inv) : route('invoices.store') }}" class="rc" id="rc-form">
   @csrf
   @if ($inv) @method('PUT') @endif
+  <div class="rc-top">
+    <h1>{{ $inv ? 'Rechnung bearbeiten' : 'Rechnung erstellen' }}</h1>
+    <span class="rc-sw" title="Preise werden netto eingegeben"><label><input type="radio" checked><span>✓ Netto</span></label></span>
+  </div>
+  @if ($klein)<div class="alert warn">Die Rechnungsdaten stehen auf <strong>Kleinunternehmer (§ 19 UStG)</strong>. Alle Positionen werden ohne Umsatzsteuer geschrieben.</div>@endif
+  @if ($errors->any())<div class="alert error"><ul style="margin:0 0 0 1.1rem">@foreach ($errors->all() as $m)<li>{{ $m }}</li>@endforeach</ul></div>@endif
 
-  <div class="sd-card iv-grid">
-    <h2 style="margin:0">Empfänger</h2>
-    <div>
-      <label><input type="radio" name="recipient_kind" value="tenant" @checked($kind === 'tenant')> Mieter</label>
-      <label style="margin-left:1rem"><input type="radio" name="recipient_kind" value="owner" @checked($kind === 'owner')> Eigentümer</label>
-      <label style="margin-left:1rem"><input type="radio" name="recipient_kind" value="free" @checked($kind === 'free')> Sonstiger Kunde</label>
+  <div class="rc-card rc-cols">
+    <div class="rc-col">
+      <div class="rc-f"><label for="recipient_kind">Kunde aus</label>
+        <select id="recipient_kind" name="recipient_kind">
+          <option value="free" @selected($kind === 'free')>Freier Kunde (Anschrift eingeben)</option>
+          <option value="tenant" @selected($kind === 'tenant')>Mieter</option>
+          <option value="owner" @selected($kind === 'owner')>Eigentümer</option>
+        </select></div>
+      <div class="rc-f" data-kind="tenant"><label for="tenant_id">Mieter</label>
+        <select id="tenant_id" name="tenant_id"><option value="">Bitte wählen</option>
+          @foreach ($tenants as $t)<option value="{{ $t->id }}" data-business="{{ $t->type === 'firma' ? 1 : 0 }}" @selected((int) old('tenant_id', $inv?->tenant_id) === $t->id)>{{ $t->type === 'firma' ? $t->company_name : $t->display_name }}@if ($t->type === 'firma') (Firma)@endif</option>@endforeach
+        </select></div>
+      <div class="rc-f" data-kind="owner"><label for="owner_id">Eigentümer</label>
+        <select id="owner_id" name="owner_id"><option value="">Bitte wählen</option>
+          @foreach ($owners as $o)<option value="{{ $o->id }}" data-business="{{ trim((string) $o->vat_id) !== '' ? 1 : 0 }}" @selected((int) old('owner_id', $inv?->owner_id) === $o->id)>{{ $o->name }}</option>@endforeach
+        </select></div>
+      <p class="rc-hint" data-kind="tenant owner">Anschrift und E-Mail kommen aus den Stammdaten.</p>
+      <div class="rc-col" data-kind="free">
+        <div class="rc-f"><label for="b_name">Kunde</label><input id="b_name" name="b_name" value="{{ $b('name') }}" placeholder="Name des Kunden"></div>
+        <div class="rc-f"><label for="b_street">Straße</label><input id="b_street" name="b_street" value="{{ $b('street') }}" placeholder="Straße und Hausnummer"></div>
+        <div class="rc-2"><div class="rc-f"><label for="b_zip">PLZ</label><input id="b_zip" name="b_zip" value="{{ $b('zip') }}"></div><div class="rc-f"><label for="b_city">Ort</label><input id="b_city" name="b_city" value="{{ $b('city') }}"></div></div>
+        <div class="rc-f"><label for="b_email">E-Mail</label><input id="b_email" name="b_email" type="email" value="{{ $b('email') }}"></div>
+        <div class="rc-f"><label for="b_vat_id">USt-IdNr. (falls Unternehmen)</label><input id="b_vat_id" name="b_vat_id" value="{{ $b('vat_id') }}"></div>
+      </div>
+      <div class="rc-f"><label for="b_country">Land</label><input id="b_country" name="b_country" list="country-list" value="{{ $b('country') }}" maxlength="60" placeholder="🌐 Deutschland"></div>
+      <datalist id="country-list">@foreach (array_keys(Berechnung::COUNTRIES) as $c)<option value="{{ $c }}">@endforeach</datalist>
+      <label class="rc-chk"><input type="checkbox" name="b_business" value="1" id="b_business" @checked(old('b_business', $buyer['business'] ?? false))> Kunde ist ein <strong>Unternehmen</strong> (dann zusätzlich E-Rechnung als XML)</label>
     </div>
-    <div data-kind="tenant">
-      <label for="tenant_id">Mieter</label>
-      <select id="tenant_id" name="tenant_id" style="{{ $box }}">
-        <option value="">Bitte wählen</option>
-        @foreach ($tenants as $t)<option value="{{ $t->id }}" data-business="{{ $t->type === 'firma' ? 1 : 0 }}" @selected((int) old('tenant_id', $inv?->tenant_id) === $t->id)>{{ $t->type === 'firma' ? $t->company_name : $t->display_name }}@if ($t->type === 'firma') (Firma)@endif</option>@endforeach
-      </select>
+    <div class="rc-col">
+      <div class="rc-f"><label>Rechnungsnummer</label><input readonly value="{{ $inv?->number ?? $nextNumber.' (wird automatisch vergeben)' }}"></div>
+      <div class="rc-f"><label for="buyer_reference">Referenz des Kunden</label><input id="buyer_reference" name="buyer_reference" maxlength="100" value="{{ old('buyer_reference', $inv?->buyer_reference) }}" placeholder="freiwillig, z. B. Bestellnummer"></div>
+      <div class="rc-f"><label for="issued_on">Datum</label><input id="issued_on" name="issued_on" type="date" value="{{ $d('issued_on') ?: date('Y-m-d') }}"></div>
+      <div class="rc-2e">
+        <div class="rc-f"><label for="delivery_from">Lieferung oder Leistung</label><input id="delivery_from" name="delivery_from" type="date" value="{{ $d('delivery_from') }}"></div>
+        <div class="rc-f"><label for="delivery_to">bis (freiwillig)</label><input id="delivery_to" name="delivery_to" type="date" value="{{ $d('delivery_to') }}"></div>
+      </div>
+      <div class="rc-f"><label for="due_on">Zahlbar bis</label><input id="due_on" name="due_on" type="date" value="{{ $d('due_on') }}"></div>
+      <p class="rc-hint">Leer = {{ $defaults['due_days'] === 0 ? 'zahlbar sofort' : $defaults['due_days'].' Tage' }}. Fehlt die Leistung, wird der Zeitraum aus den Positionen genommen.</p>
     </div>
-    <div data-kind="owner">
-      <label for="owner_id">Eigentümer</label>
-      <select id="owner_id" name="owner_id" style="{{ $box }}">
-        <option value="">Bitte wählen</option>
-        @foreach ($owners as $o)<option value="{{ $o->id }}" data-business="{{ trim((string) $o->vat_id) !== '' ? 1 : 0 }}" @selected((int) old('owner_id', $inv?->owner_id) === $o->id)>{{ $o->name }}</option>@endforeach
-      </select>
-      <small class="sd-muted">Anschrift und E-Mail kommen aus den Stammdaten.</small>
-    </div>
-    <div data-kind="free" class="iv-grid">
-      <div><label for="b_name">Name oder Firma</label><input id="b_name" name="b_name" value="{{ $b('name') }}" style="{{ $box }}"></div>
-      <div><label for="b_street">Straße und Hausnummer</label><input id="b_street" name="b_street" value="{{ $b('street') }}" style="{{ $box }}"></div>
-      <div class="iv-two"><div><label for="b_zip">PLZ</label><input id="b_zip" name="b_zip" value="{{ $b('zip') }}" style="{{ $box }}"></div><div><label for="b_city">Ort</label><input id="b_city" name="b_city" value="{{ $b('city') }}" style="{{ $box }}"></div></div>
-      <div><label for="b_email">E-Mail-Adresse</label><input id="b_email" name="b_email" type="email" value="{{ $b('email') }}" style="{{ $box }}"></div>
-      <div><label for="b_vat_id">Umsatzsteuer-ID (falls Unternehmen)</label><input id="b_vat_id" name="b_vat_id" value="{{ $b('vat_id') }}" style="{{ $box }}"></div>
-    </div>
-    <label><input type="checkbox" name="b_business" value="1" id="b_business" @checked(old('b_business', $buyer['business'] ?? false))> Der Empfänger ist ein <strong>Unternehmen</strong>. Dann erzeugt das CRM zusätzlich die E-Rechnung (XML). Bei Privatpersonen nicht ankreuzen.</label>
   </div>
 
-  <div class="sd-card iv-grid">
-    <h2 style="margin:0">Angaben zur Rechnung</h2>
-    <div class="iv-two">
-      <div><label for="issued_on">Rechnungsdatum (leer = heute)</label><input id="issued_on" name="issued_on" type="date" value="{{ $d('issued_on') }}" style="{{ $box }}"></div>
-      <div><label for="due_on">Zahlbar bis (leer = {{ $defaults['due_days'] }} Tage)</label><input id="due_on" name="due_on" type="date" value="{{ $d('due_on') }}" style="{{ $box }}"></div>
-    </div>
-    <div class="iv-two">
-      <div><label for="delivery_from">Leistungsdatum oder Beginn *</label><input id="delivery_from" name="delivery_from" type="date" value="{{ $d('delivery_from') }}" style="{{ $box }}"></div>
-      <div><label for="delivery_to">Ende des Zeitraums (freiwillig)</label><input id="delivery_to" name="delivery_to" type="date" value="{{ $d('delivery_to') }}" style="{{ $box }}"></div>
-    </div>
-    <div><label for="buyer_reference">Referenz des Empfängers (freiwillig, z. B. Bestellnummer)</label><input id="buyer_reference" name="buyer_reference" maxlength="100" value="{{ old('buyer_reference', $inv?->buyer_reference) }}" style="{{ $box }}"></div>
-    <div><label for="note">Text auf der Rechnung (freiwillig)</label><textarea id="note" name="note" rows="3" maxlength="2000" style="{{ $box }}">{{ old('note', $inv?->note) }}</textarea></div>
+  <div class="rc-card">
+    <div class="rc-f"><label for="note">Text auf der Rechnung (steht unter der Einleitung)</label><textarea id="note" name="note" rows="2" maxlength="2000" placeholder="freiwillig">{{ old('note', $inv?->note) }}</textarea></div>
   </div>
 
-  <div class="sd-card">
-    <h2 style="margin:0 0 .3rem">Positionen</h2>
-    <p class="sd-muted" style="margin:0 0 .4rem">Menge mal Einzelpreis (netto). Bei Steuersatz 0 % muss der Grund der Steuerbefreiung stehen.@if (! $klein) Hausverwaltung: meist 19 %. Beherbergung (Montage-Wohnung): 7 %.@endif</p>
-    <div id="lines">
+  <div class="rc-card rc-pos">
+    <div class="rc-lines" id="lines">
       @foreach ($rows as $i => $r)
-        <div class="iv-row">
-          <div class="name"><label>Bezeichnung</label><input name="lines[{{ $i }}][name]" value="{{ $r['name'] }}" maxlength="300" style="{{ $box }}"></div>
-          <div><label>Menge</label><input name="lines[{{ $i }}][qty]" inputmode="decimal" value="{{ $r['qty'] }}" placeholder="1" style="{{ $box }}"></div>
-          <div><label>Einheit</label><select name="lines[{{ $i }}][unit]" style="{{ $box }}">@foreach (Berechnung::UNITS as $k => $label)<option value="{{ $k }}" @selected($r['unit'] === $k)>{{ $label }}</option>@endforeach</select></div>
-          <div><label>Preis netto (€)</label><input name="lines[{{ $i }}][price]" inputmode="decimal" value="{{ $r['price'] }}" style="{{ $box }}"></div>
-          <div><label>USt</label><select name="lines[{{ $i }}][rate]" style="{{ $box }}" @disabled($klein)>@foreach (Berechnung::RATES as $rt)<option value="{{ $rt }}" @selected((int) $r['rate'] === $rt)>{{ $rt }} %</option>@endforeach</select>@if ($klein)<input type="hidden" name="lines[{{ $i }}][rate]" value="0">@endif</div>
-          <div class="full"><label>Grund bei 0 % (Steuerbefreiung)</label><input name="lines[{{ $i }}][exempt]" list="exempt-list" value="{{ $r['exempt'] }}" maxlength="190" style="{{ $box }}"></div>
+        <div class="rc-row">
+          <div class="rc-nr" data-nr>{{ $i + 1 }}</div>
+          <div class="rc-f w-name"><label>Artikel / Bezeichnung</label><input name="lines[{{ $i }}][name]" value="{{ $r['name'] }}" maxlength="300" placeholder="Bezeichnung, z. B. Übernachtung"></div>
+          <div class="rc-f w-qty"><label>Anzahl</label><input name="lines[{{ $i }}][qty]" inputmode="decimal" value="{{ $r['qty'] }}" placeholder="1,00" data-calc></div>
+          <div class="rc-f w-unit"><label>Einheit</label><select name="lines[{{ $i }}][unit]">@foreach (Berechnung::UNITS as $k => $label)<option value="{{ $k }}" @selected($r['unit'] === $k)>{{ $label }}</option>@endforeach</select></div>
+          <div class="rc-f w-price"><label>a (netto €)</label><input name="lines[{{ $i }}][price]" inputmode="decimal" value="{{ $r['price'] }}" placeholder="0,00" data-calc></div>
+          <div class="rc-f w-pers"><label>Personen</label><input name="lines[{{ $i }}][persons]" inputmode="decimal" value="{{ $r['persons'] }}" placeholder="–" data-calc></div>
+          <div class="rc-sum"><div data-total>0,00 €</div>
+            <select name="lines[{{ $i }}][rate]" aria-label="Umsatzsteuer" data-calc @disabled($klein)>@foreach (Berechnung::RATES as $rt)<option value="{{ $rt }}" @selected((int) $r['rate'] === $rt)>USt {{ $rt }} %</option>@endforeach</select>@if ($klein)<input type="hidden" name="lines[{{ $i }}][rate]" value="0">@endif
+          </div>
+          <button type="button" class="rc-del" data-del title="Position löschen" aria-label="Position löschen">🗑</button>
+          <details class="rc-more" @if ($r['from'] || $r['to'] || $r['detail'] || $r['extra'] || $r['exempt']) open="open" @endif>
+            <summary>Zeitraum, Zusatzzeile, Zusätzliche Kosten</summary>
+            <div class="rc-more-in">
+              <div class="rc-f"><label>Zeitraum von</label><input name="lines[{{ $i }}][from]" type="date" value="{{ $r['from'] }}"></div>
+              <div class="rc-f"><label>Zeitraum bis</label><input name="lines[{{ $i }}][to]" type="date" value="{{ $r['to'] }}"></div>
+              <div class="rc-f"><label>Zusatzzeile unter dem Zeitraum (z. B. Anschrift)</label><textarea name="lines[{{ $i }}][detail]" rows="2" maxlength="300">{{ $r['detail'] }}</textarea></div>
+              <div class="rc-f"><label>Grund bei 0 % (Steuerbefreiung)</label><input name="lines[{{ $i }}][exempt]" list="exempt-list" value="{{ $r['exempt'] }}" maxlength="190"></div>
+              <label class="rc-chk"><input type="checkbox" name="lines[{{ $i }}][extra]" value="1" data-calc @checked($r['extra'])> zählt unter „Zusätzliche Kosten“</label>
+            </div>
+          </details>
         </div>
       @endforeach
     </div>
     <datalist id="exempt-list">@foreach (Berechnung::EXEMPTIONS as $x)<option value="{{ $x }}">@endforeach</datalist>
-    <button type="button" class="sd-btn sec" id="more" style="margin-top:.6rem">+ Weitere Position</button>
+    <div class="rc-add"><button type="button" id="more">⊕ Position</button></div>
+    <div class="rc-bar"><div class="net"><small>Summe (Netto)</small><strong id="sum-net">0,00 €</strong></div><div><small>Gesamtbetrag</small><strong id="sum-gross">0,00 €</strong></div></div>
   </div>
+  <p class="rc-hint">Preis = Anzahl × Personen × a (Personen leer = 1). Steuersatz je Position wählbar.@unless ($klein) Vermietung an Firmen meist 19 %, Beherbergung 7 %.@endunless</p>
 
-  <div class="sd-actions"><button class="sd-btn" type="submit">Entwurf speichern</button> <a class="sd-btn sec" href="{{ $inv ? route('invoices.show', $inv) : route('invoices.index') }}">Abbrechen</a></div>
+  <div class="rc-foot">
+    <a class="lnk" href="{{ $inv ? route('invoices.show', $inv) : route('invoices.index') }}">Abbrechen</a>
+    <button class="lnk" type="submit" name="go" value="stay">Zwischenspeichern</button>
+    <button class="go" type="submit" name="go" value="preview">Weiter zur Vorschau</button>
+  </div>
 </form>
 <script>
 (function(){
-  var radios=document.querySelectorAll('input[name=recipient_kind]');
-  function show(){var k=document.querySelector('input[name=recipient_kind]:checked');k=k?k.value:'tenant';
-    document.querySelectorAll('[data-kind]').forEach(function(el){el.style.display=el.dataset.kind===k?'':'none';});}
-  radios.forEach(function(r){r.addEventListener('change',show);});show();
+  var kindSel=document.getElementById('recipient_kind');
+  function show(){var k=kindSel.value;document.querySelectorAll('[data-kind]').forEach(function(el){el.style.display=el.dataset.kind.split(' ').indexOf(k)>=0?'':'none';});}
+  kindSel.addEventListener('change',show);show();
   ['tenant_id','owner_id'].forEach(function(id){var s=document.getElementById(id);
     if(s){s.addEventListener('change',function(){var o=s.options[s.selectedIndex];if(o&&o.dataset.business!==undefined){document.getElementById('b_business').checked=o.dataset.business==='1';}});}});
   var box=document.getElementById('lines'),n=box.children.length;
-  document.getElementById('more').addEventListener('click',function(){
-    var c=box.children[box.children.length-1].cloneNode(true);
-    c.querySelectorAll('input,select').forEach(function(el){
-      if(el.name){el.name=el.name.replace(/lines\[\d+\]/,'lines['+n+']');}
-      if(el.tagName==='INPUT'&&el.type!=='hidden'){el.value='';}
+  function eur(c){return (c/100).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';}
+  function val(el){var v=(el&&el.value||'').trim().replace(/\./g,'').replace(',','.');return v===''?null:parseFloat(v);}
+  function lineCents(row){
+    var q=val(row.querySelector('[name$="[qty]"]')),p=val(row.querySelector('[name$="[persons]"]')),a=val(row.querySelector('[name$="[price]"]'));
+    if(a===null||isNaN(a)){return 0;}
+    return Math.round((q===null||isNaN(q)?1:q)*(p===null||isNaN(p)||p<=0?1:p)*a*100);
+  }
+  // Summenleiste wie auf der Rechnung: Steuer je Satz auf die Summe gerechnet
+  function calc(){
+    var net=0,groups={};
+    Array.prototype.forEach.call(box.children,function(row,i){
+      var c=lineCents(row),r=row.querySelector('select[name$="[rate]"]'),rate=r&&!r.disabled?parseFloat(r.value):0;
+      row.querySelector('[data-total]').textContent=eur(c);row.querySelector('[data-nr]').textContent=i+1;
+      net+=c;groups[rate]=(groups[rate]||0)+c;
+    });
+    var vat=0;Object.keys(groups).forEach(function(k){vat+=Math.round(groups[k]*parseFloat(k)/100);});
+    document.getElementById('sum-net').textContent=eur(net);document.getElementById('sum-gross').textContent=eur(net+vat);
+  }
+  function clear(row){
+    row.querySelectorAll('input,select,textarea').forEach(function(el){
+      if(el.type==='checkbox'){el.checked=false;}
+      else if((el.tagName==='INPUT'&&el.type!=='hidden')||el.tagName==='TEXTAREA'){el.value='';}
       if(el.tagName==='SELECT'&&el.name.indexOf('[unit]')>0){el.value='C62';}
       if(el.tagName==='SELECT'&&el.name.indexOf('[rate]')>0){el.value='{{ $klein ? 0 : 19 }}';}
     });
-    box.appendChild(c);n++;
+    var d=row.querySelector('details');if(d){d.open=false;}
+  }
+  document.getElementById('more').addEventListener('click',function(){
+    var c=box.children[box.children.length-1].cloneNode(true);
+    c.querySelectorAll('[name]').forEach(function(el){el.name=el.name.replace(/lines\[\d+\]/,'lines['+n+']');});
+    clear(c);box.appendChild(c);n++;calc();c.querySelector('[name$="[name]"]').focus();
   });
+  box.addEventListener('click',function(e){
+    if(!e.target.hasAttribute('data-del')){return;}
+    var row=e.target.closest('.rc-row');
+    if(box.children.length>1){row.remove();}else{clear(row);}
+    calc();
+  });
+  box.addEventListener('input',calc);box.addEventListener('change',calc);calc();
 })();
 </script>
 @endsection

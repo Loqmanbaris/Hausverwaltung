@@ -42,6 +42,9 @@ class InvoiceController extends Controller
             return back()->withInput()->withErrors($errors);
         }
         $inv = Fakturierung::save(null, $data, $request->user());
+        if ($request->input('go') === 'stay') {
+            return redirect()->route('invoices.edit', $inv)->with('status', 'Zwischengespeichert.');
+        }
 
         return redirect()->route('invoices.show', $inv)->with('status', 'Der Entwurf ist gespeichert. Prüfe ihn und schreibe ihn dann fest.');
     }
@@ -62,6 +65,9 @@ class InvoiceController extends Controller
             return back()->withInput()->withErrors($errors);
         }
         Fakturierung::save($invoice, $data, $request->user());
+        if ($request->input('go') === 'stay') {
+            return redirect()->route('invoices.edit', $invoice)->with('status', 'Zwischengespeichert.');
+        }
 
         return redirect()->route('invoices.show', $invoice)->with('status', 'Gespeichert.');
     }
@@ -140,8 +146,6 @@ class InvoiceController extends Controller
 
     public function pdf(Invoice $invoice)
     {
-        abort_if($invoice->number === null, 404);
-
         return response(Fakturierung::pdf($invoice), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.Fakturierung::fileName($invoice, 'pdf').'"']);
     }
 
@@ -172,6 +176,8 @@ class InvoiceController extends Controller
             'inv_vat_id' => ['nullable', 'string', 'max:20'], 'inv_tax_number' => ['nullable', 'string', 'max:30'], 'inv_iban' => ['nullable', 'string', 'max:40'],
             'inv_bic' => ['nullable', 'string', 'max:15'], 'inv_holder' => ['nullable', 'string', 'max:190'], 'inv_due_days' => ['nullable', 'integer', 'min:0', 'max:180'],
             'inv_tax_mode' => ['required', 'in:regel,klein'], 'inv_note' => ['nullable', 'string', 'max:1000'],
+            'inv_brand' => ['nullable', 'string', 'max:40'], 'inv_brand_sub' => ['nullable', 'string', 'max:40'], 'inv_bank_name' => ['nullable', 'string', 'max:120'],
+            'inv_intro' => ['nullable', 'string', 'max:300'], 'inv_thanks' => ['nullable', 'string', 'max:300'], 'inv_next_number' => ['nullable', 'integer', 'min:1', 'max:999999'],
         ]);
         $values = [];
         foreach (array_keys(Aussteller::FIELDS) as $k) {
@@ -192,7 +198,7 @@ class InvoiceController extends Controller
             'inv' => $inv, 'lines' => $inv?->lines ?? collect(),
             'tenants' => Tenant::query()->visibleTo($user)->orderBy('display_name')->get(['id', 'display_name', 'company_name', 'type']),
             'owners' => Owner::query()->visibleTo($user)->orderBy('name')->get(['id', 'name', 'vat_id']),
-            'mode' => Aussteller::data()['inv_tax_mode'],
+            'mode' => Aussteller::data()['inv_tax_mode'], 'nextNumber' => Fakturierung::nextNumber('380'),
         ];
     }
 
@@ -207,6 +213,7 @@ class InvoiceController extends Controller
             'name' => trim((string) $request->input('b_name')), 'street' => trim((string) $request->input('b_street')), 'zip' => trim((string) $request->input('b_zip')),
             'city' => trim((string) $request->input('b_city')), 'email' => trim((string) $request->input('b_email')),
             'vat_id' => strtoupper(preg_replace('/\s+/', '', (string) $request->input('b_vat_id')) ?? ''), 'business' => $request->boolean('b_business'),
+            'country' => mb_substr(trim((string) $request->input('b_country')), 0, 60),
         ];
         if ($kind === 'tenant') {
             $t = Tenant::query()->visibleTo($user)->find((int) $request->input('tenant_id'));
@@ -214,7 +221,7 @@ class InvoiceController extends Controller
                 $errors['tenant_id'] = 'Bitte einen Mieter wählen.';
             } else {
                 $tenantId = $t->id;
-                $buyer = array_merge(Fakturierung::buyerFromTenant($t), ['business' => $request->boolean('b_business')]);
+                $buyer = array_merge(Fakturierung::buyerFromTenant($t), ['business' => $request->boolean('b_business'), 'country' => $buyer['country']]);
             }
         } elseif ($kind === 'owner') {
             $o = Owner::query()->visibleTo($user)->find((int) $request->input('owner_id'));
@@ -222,14 +229,14 @@ class InvoiceController extends Controller
                 $errors['owner_id'] = 'Bitte einen Eigentümer wählen.';
             } else {
                 $ownerId = $o->id;
-                $buyer = array_merge(Fakturierung::buyerFromOwner($o), ['business' => $request->boolean('b_business')]);
+                $buyer = array_merge(Fakturierung::buyerFromOwner($o), ['business' => $request->boolean('b_business'), 'country' => $buyer['country']]);
             }
         } elseif ($buyer['name'] === '') {
             $errors['b_name'] = 'Bitte den Namen des Empfängers eingeben.';
         }
 
-        $date = function (string $key) use ($request, &$errors): ?string {
-            $v = trim((string) $request->input($key));
+        $date = function (string $key, ?string $value = null) use ($request, &$errors): ?string {
+            $v = trim($value ?? (string) $request->input($key));
             if ($v === '') {
                 return null;
             }
@@ -261,10 +268,25 @@ class InvoiceController extends Controller
             if ($qty === null || $qty <= 0 || $qty > 999999) {
                 $errors['lines.'.$i.'.qty'] = 'Position '.$n.': Die Menge muss größer als null sein.';
             }
+            $persRaw = str_replace(',', '.', trim((string) ($row['persons'] ?? '')));
+            $persons = $persRaw === '' ? null : (is_numeric($persRaw) ? (float) $persRaw : -1.0);
+            if ($persons !== null && ($persons <= 0 || $persons > 9999)) {
+                $errors['lines.'.$i.'.persons'] = 'Position '.$n.': Personen müssen eine Zahl größer als null sein (oder leer).';
+            }
+            $pFrom = $date('lines.'.$i.'.from', (string) ($row['from'] ?? ''));
+            $pTo = $date('lines.'.$i.'.to', (string) ($row['to'] ?? ''));
+            if ($pFrom === null && $pTo !== null) {
+                [$pFrom, $pTo] = [$pTo, null];
+            }
+            if ($pFrom !== null && $pTo !== null && $pTo < $pFrom) {
+                $errors['lines.'.$i.'.to'] = 'Position '.$n.': Das Ende des Zeitraums liegt vor dem Beginn.';
+            }
+            $detail = trim(preg_replace("/\R{2,}/", "\n", str_replace("\r", '', (string) ($row['detail'] ?? ''))) ?? '');
             $rate = (int) ($row['rate'] ?? 19);
             $unit = array_key_exists((string) ($row['unit'] ?? ''), Berechnung::UNITS) ? (string) $row['unit'] : 'C62';
             $lines[] = [
-                'name' => mb_substr($name, 0, 300), 'quantity' => $qty ?? 1, 'unit' => $unit, 'unit_net' => $price ?? '0.00',
+                'name' => mb_substr($name, 0, 300), 'quantity' => $qty ?? 1, 'persons' => $persons !== null && $persons > 0 ? $persons : null, 'unit' => $unit, 'unit_net' => $price ?? '0.00',
+                'period_from' => $pFrom, 'period_to' => $pTo, 'detail' => mb_substr($detail, 0, 300) ?: null, 'extra' => ! empty($row['extra']),
                 'vat_rate' => in_array($rate, Berechnung::RATES, true) ? $rate : 19, 'exemption' => mb_substr(trim((string) ($row['exempt'] ?? '')), 0, 190) ?: null,
             ];
         }

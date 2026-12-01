@@ -2,6 +2,16 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Rechnungen im Aussehen der Vorlage (RE013) mit PDF
+1. Positionen wie in der Excel-Vorlage: Anzahl, Bezeichnung, Zeitraum (von/bis), Personen, a (Einzelpreis), Preis. Preis = Anzahl × Personen × a (Personen leer = 1). Je Position eine Zusatzzeile, z. B. die Anschrift der Unterkunft. Das Formular rechnet den Preis gleich mit.
+2. PDF und Druckansicht sehen aus wie die Vorlage: Schriftzug „Baris / Immobilienverwaltung“ in Schwarz und Petrol, Absender rechts, hellblaue Fläche, Tabelle, Zwischensumme, Steuersatz, Zusätzliche Kosten, Gesamtbetrag, Bank und Steuernummer unten. PDF jetzt auch für Entwürfe („PDF (Entwurf)“).
+3. Rechnungsdaten: neue Felder Schriftzug, Name der Bank, Einleitungs- und Schlusssatz. Zahlungsziel 0 Tage ergibt „Zahlbar sofort, rein netto.“
+4. Empfänger im Ausland: Feld „Land“ (z. B. Litauen), ausländische USt-IdNr. werden angenommen, die E-Rechnung trägt den Ländercode.
+5. Fehlt oben der Leistungszeitraum, wird er aus den Zeiträumen der Positionen übernommen.
+6. Rechnungsnummern wie in der Vorlage: RE019, RE020 … (Gutschriften GS001 …), fortlaufend. Startnummer in den Rechnungsdaten („Nächste Rechnungsnummer“, vorbelegt mit 19).
+7. Zusätzliche Kosten: Haken je Position, Steuersatz (19, 7, 0 %) je Position wählbar. Diese Positionen stehen unten unter „Zusätzliche Kosten“, ihre Steuer in der passenden Steuerzeile.
+Migration 2026_11_24_000001_add_template_fields_to_invoice_lines. Selbsttest: rechnung:selbsttest
+
 ## Recht „Alle Objekte“ und Strom-/Gaszähler
 1. Neues Recht „Alle Objekte“ je Mitarbeiter (Einstellungen → Benutzer → „🏢 Alle Objekte: an/aus“): sieht alle Eigentümer, Objekte, Mieter, Mieten, Belege, Bank, Nebenkosten, Zähler usw. wie der Administrator. Verwaltung (Benutzer, Einstellungen, DATEV, Sicherungen, Löschfristen) bleibt beim Administrator. Für Gillian eingeschaltet.
 2. Zählerarten Stromzähler (kWh) und Gaszähler (m³); sie fließen nicht in die Wasser-/Heizkostenverteilung ein.
