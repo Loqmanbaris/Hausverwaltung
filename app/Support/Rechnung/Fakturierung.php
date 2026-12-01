@@ -3,6 +3,7 @@
 namespace App\Support\Rechnung;
 
 use App\Models\Invoice;
+use App\Models\InvoiceCustomer;
 use App\Models\InvoiceLine;
 use App\Models\Owner;
 use App\Models\Tenant;
@@ -56,8 +57,25 @@ class Fakturierung
                     $d['delivery_to'] = empty($d['delivery_to']) && $to !== $from ? $to : ($d['delivery_to'] ?? null);
                 }
             }
+            // Ohne Zeitraum in den Positionen gilt das Rechnungsdatum als Leistungsdatum (Feld oben entfällt, Wunsch Inhaber 01.12.2026)
+            if (empty($d['delivery_from'])) {
+                $d['delivery_from'] = ($d['issued_on'] ?? null) ?: date('Y-m-d');
+                $d['delivery_to'] = null;
+            }
+            // Freien Kunden auf Wunsch gleich in der Kundenliste speichern (Kundennummer K1001 …)
+            if (! empty($d['save_customer']) && trim((string) ($d['buyer']['name'] ?? '')) !== '') {
+                $b = $d['buyer'];
+                $c = InvoiceCustomer::query()->create([
+                    'number' => InvoiceCustomer::nextNumber(), 'name' => $b['name'], 'street' => $b['street'] ?: null, 'zip' => $b['zip'] ?: null, 'city' => $b['city'] ?: null,
+                    'country' => ($b['country'] ?? '') ?: null, 'email' => $b['email'] ?: null, 'vat_id' => $b['vat_id'] ?: null, 'business' => ! empty($b['business']),
+                ]);
+                Audit::log('invoice_customer.created', $c, 'Kunde '.$c->number.' '.$c->name.' beim Rechnungsentwurf angelegt');
+                $d['recipient_kind'] = 'customer';
+                $d['customer_id'] = $c->id;
+                $d['buyer'] = $c->toBuyer();
+            }
             $attrs = [
-                'recipient_kind' => $d['recipient_kind'], 'tenant_id' => $d['tenant_id'] ?? null, 'owner_id' => $d['owner_id'] ?? null, 'buyer' => $d['buyer'],
+                'recipient_kind' => $d['recipient_kind'], 'tenant_id' => $d['tenant_id'] ?? null, 'owner_id' => $d['owner_id'] ?? null, 'customer_id' => $d['customer_id'] ?? null, 'buyer' => $d['buyer'],
                 'tax_mode' => $mode, 'issued_on' => $d['issued_on'] ?? null, 'due_on' => $d['due_on'] ?? null, 'delivery_from' => $d['delivery_from'] ?? null,
                 'delivery_to' => $d['delivery_to'] ?? null, 'buyer_reference' => $d['buyer_reference'] ?? null, 'note' => $d['note'] ?? null,
             ];
@@ -170,7 +188,7 @@ class Fakturierung
 
         return DB::transaction(function () use ($orig, $user, $issued) {
             $c = Invoice::query()->create([
-                'type' => '381', 'status' => 'festgeschrieben', 'recipient_kind' => $orig->recipient_kind, 'tenant_id' => $orig->tenant_id, 'owner_id' => $orig->owner_id,
+                'type' => '381', 'status' => 'festgeschrieben', 'recipient_kind' => $orig->recipient_kind, 'tenant_id' => $orig->tenant_id, 'owner_id' => $orig->owner_id, 'customer_id' => $orig->customer_id,
                 'buyer' => $orig->buyer, 'seller' => $orig->seller, 'tax_mode' => $orig->tax_mode, 'issued_on' => $issued, 'due_on' => $issued,
                 'delivery_from' => $orig->delivery_from, 'delivery_to' => $orig->delivery_to, 'buyer_reference' => $orig->buyer_reference,
                 'note' => 'Gutschrift zur Rechnung '.$orig->number.' vom '.$orig->issued_on->format('d.m.Y'), 'original_id' => $orig->id,

@@ -9,7 +9,7 @@
 @endphp
 <div class="sd-head">
   <h1>Rechnungen</h1>
-  <div class="sd-actions"><a class="sd-btn" href="{{ route('invoices.create') }}">Neue Rechnung</a> <a class="sd-btn sec" href="{{ route('invoices.settings') }}">Rechnungsdaten</a></div>
+  <div class="sd-actions"><a class="sd-btn" href="{{ route('invoices.create') }}">Neue Rechnung</a> <a class="sd-btn sec" href="{{ route('invoices.customers.index') }}">Kunden</a> <a class="sd-btn sec" href="{{ route('invoices.settings') }}">Rechnungsdaten</a></div>
 </div>
 @if (count($issues) > 0)
   <div class="alert warn"><strong>Bevor du Rechnungen festschreiben kannst, fehlt bei den Rechnungsdaten noch:</strong>

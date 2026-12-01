@@ -7,7 +7,8 @@
   use App\Support\Rechnung\Berechnung;
   $box = 'padding:.55rem;border:1px solid var(--line-strong);border-radius:.5rem;font:inherit;width:100%;box-sizing:border-box';
   $buyer = (array) ($inv?->buyer ?? []);
-  $kind = old('recipient_kind', $inv?->recipient_kind ?? 'free');
+  $kind = old('recipient_kind', $inv?->recipient_kind ?? ($preCustomer ? 'customer' : 'free'));
+  $custId = (int) old('customer_id', $inv?->customer_id ?? $preCustomer?->id);
   $b = fn (string $k) => old('b_'.$k, $buyer[$k] ?? '');
   $d = fn (string $k) => old($k, $inv?->{$k}?->format('Y-m-d') ?? '');
   $rows = [];
@@ -87,10 +88,16 @@
     <div class="rc-col">
       <div class="rc-f"><label for="recipient_kind">Kunde aus</label>
         <select id="recipient_kind" name="recipient_kind">
-          <option value="free" @selected($kind === 'free')>Freier Kunde (Anschrift eingeben)</option>
+          <option value="customer" @selected($kind === 'customer')>Gespeicherter Kunde</option>
+          <option value="free" @selected($kind === 'free')>Neuer Kunde (Anschrift eingeben)</option>
           <option value="tenant" @selected($kind === 'tenant')>Mieter</option>
           <option value="owner" @selected($kind === 'owner')>Eigentümer</option>
         </select></div>
+      <div class="rc-f" data-kind="customer"><label for="customer_id">Kunde</label>
+        <select id="customer_id" name="customer_id"><option value="">Bitte wählen</option>
+          @foreach ($customers as $cu)<option value="{{ $cu->id }}" data-number="{{ $cu->number }}" data-business="{{ $cu->business ? 1 : 0 }}" @selected($custId === $cu->id)>{{ $cu->name }}@if ($cu->city) · {{ $cu->city }}@endif ({{ $cu->number }})</option>@endforeach
+        </select></div>
+      <p class="rc-hint" data-kind="customer">@if ($customers->isEmpty())Noch kein Kunde gespeichert. Wähle „Neuer Kunde“ und setze den Haken „als Kunde speichern“.@else Anschrift kommt aus der <a href="{{ route('invoices.customers.index') }}">Kundenliste</a>.@endif</p>
       <div class="rc-f" data-kind="tenant"><label for="tenant_id">Mieter</label>
         <select id="tenant_id" name="tenant_id"><option value="">Bitte wählen</option>
           @foreach ($tenants as $t)<option value="{{ $t->id }}" data-business="{{ $t->type === 'firma' ? 1 : 0 }}" @selected((int) old('tenant_id', $inv?->tenant_id) === $t->id)>{{ $t->type === 'firma' ? $t->company_name : $t->display_name }}@if ($t->type === 'firma') (Firma)@endif</option>@endforeach
@@ -106,21 +113,19 @@
         <div class="rc-2"><div class="rc-f"><label for="b_zip">PLZ</label><input id="b_zip" name="b_zip" value="{{ $b('zip') }}"></div><div class="rc-f"><label for="b_city">Ort</label><input id="b_city" name="b_city" value="{{ $b('city') }}"></div></div>
         <div class="rc-f"><label for="b_email">E-Mail</label><input id="b_email" name="b_email" type="email" value="{{ $b('email') }}"></div>
         <div class="rc-f"><label for="b_vat_id">USt-IdNr. (falls Unternehmen)</label><input id="b_vat_id" name="b_vat_id" value="{{ $b('vat_id') }}"></div>
+        <div class="rc-f"><label for="b_country">Land</label><input id="b_country" name="b_country" list="country-list" value="{{ $b('country') }}" maxlength="60" placeholder="🌐 Deutschland"></div>
+        <label class="rc-chk"><input type="checkbox" name="save_customer" value="1" @checked(old('save_customer', ! $inv))> als Kunde speichern (bekommt eine Kundennummer)</label>
       </div>
-      <div class="rc-f"><label for="b_country">Land</label><input id="b_country" name="b_country" list="country-list" value="{{ $b('country') }}" maxlength="60" placeholder="🌐 Deutschland"></div>
       <datalist id="country-list">@foreach (array_keys(Berechnung::COUNTRIES) as $c)<option value="{{ $c }}">@endforeach</datalist>
-      <label class="rc-chk"><input type="checkbox" name="b_business" value="1" id="b_business" @checked(old('b_business', $buyer['business'] ?? false))> Kunde ist ein <strong>Unternehmen</strong> (dann zusätzlich E-Rechnung als XML)</label>
+      <label class="rc-chk" data-kind="tenant owner free"><input type="checkbox" name="b_business" value="1" id="b_business" @checked(old('b_business', $buyer['business'] ?? false))> Kunde ist ein <strong>Unternehmen</strong> (dann zusätzlich E-Rechnung als XML)</label>
     </div>
     <div class="rc-col">
+      <div class="rc-f"><label>Kundennummer</label><input readonly id="cust-no" value="{{ ((array) ($inv?->buyer ?? []))['customer_no'] ?? 'wird automatisch vergeben' }}"></div>
       <div class="rc-f"><label>Rechnungsnummer</label><input readonly value="{{ $inv?->number ?? $nextNumber.' (wird automatisch vergeben)' }}"></div>
       <div class="rc-f"><label for="buyer_reference">Referenz des Kunden</label><input id="buyer_reference" name="buyer_reference" maxlength="100" value="{{ old('buyer_reference', $inv?->buyer_reference) }}" placeholder="freiwillig, z. B. Bestellnummer"></div>
       <div class="rc-f"><label for="issued_on">Datum</label><input id="issued_on" name="issued_on" type="date" value="{{ $d('issued_on') ?: date('Y-m-d') }}"></div>
-      <div class="rc-2e">
-        <div class="rc-f"><label for="delivery_from">Lieferung oder Leistung</label><input id="delivery_from" name="delivery_from" type="date" value="{{ $d('delivery_from') }}"></div>
-        <div class="rc-f"><label for="delivery_to">bis (freiwillig)</label><input id="delivery_to" name="delivery_to" type="date" value="{{ $d('delivery_to') }}"></div>
-      </div>
       <div class="rc-f"><label for="due_on">Zahlbar bis</label><input id="due_on" name="due_on" type="date" value="{{ $d('due_on') }}"></div>
-      <p class="rc-hint">Leer = {{ $defaults['due_days'] === 0 ? 'zahlbar sofort' : $defaults['due_days'].' Tage' }}. Fehlt die Leistung, wird der Zeitraum aus den Positionen genommen.</p>
+      <p class="rc-hint">Leer = {{ $defaults['due_days'] === 0 ? 'zahlbar sofort' : $defaults['due_days'].' Tage' }}. Der Leistungszeitraum kommt aus den Zeiträumen der Positionen, ohne Zeitraum gilt das Rechnungsdatum.</p>
     </div>
   </div>
 
@@ -172,7 +177,10 @@
   var kindSel=document.getElementById('recipient_kind');
   function show(){var k=kindSel.value;document.querySelectorAll('[data-kind]').forEach(function(el){el.style.display=el.dataset.kind.split(' ').indexOf(k)>=0?'':'none';});}
   kindSel.addEventListener('change',show);show();
-  ['tenant_id','owner_id'].forEach(function(id){var s=document.getElementById(id);
+  var cs=document.getElementById('customer_id'),cn=document.getElementById('cust-no');
+  function custNo(){var o=cs.options[cs.selectedIndex];if(kindSel.value==='customer'&&o&&o.dataset.number){cn.value=o.dataset.number;}else if(kindSel.value!=='customer'&&!{{ ! empty(((array) ($inv?->buyer ?? []))['customer_no']) ? 'true' : 'false' }}){cn.value='wird automatisch vergeben';}}
+  cs.addEventListener('change',custNo);kindSel.addEventListener('change',custNo);custNo();
+  ['tenant_id','owner_id','customer_id'].forEach(function(id){var s=document.getElementById(id);
     if(s){s.addEventListener('change',function(){var o=s.options[s.selectedIndex];if(o&&o.dataset.business!==undefined){document.getElementById('b_business').checked=o.dataset.business==='1';}});}});
   var box=document.getElementById('lines'),n=box.children.length;
   function eur(c){return (c/100).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';}

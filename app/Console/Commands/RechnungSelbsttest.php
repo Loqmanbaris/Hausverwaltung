@@ -56,6 +56,8 @@ class RechnungSelbsttest extends Command
             'Vorlage: E-Rechnung mit Personen und Ausland gültig' => XRechnung::schemaErrors($vXml) === [] && str_contains($vXml, 'unitCode="DAY">124<') && str_contains($vXml, '<cbc:IdentificationCode>LT<'),
             'Zusätzliche Kosten mit eigenem Steuersatz' => $eSplit['sub'] === 310000 && $eSplit['extra'] === 10000 && count($eSplit['taxes']) === 2 && $eSplit['gross'] === 310000 + 10000 + 21700 + 1900,
             'Nummern wie Vorlage (RE019)' => preg_match('/^RE\d{3,}$/', Fakturierung::nextNumber('380')) === 1 && (int) substr(Fakturierung::nextNumber('380'), 2) >= (int) Aussteller::data()['inv_next_number'],
+            'Kundenliste' => Schema::hasTable('invoice_customers') && Schema::hasColumn('invoices', 'customer_id') && preg_match('/^K\d{4,}$/', \App\Models\InvoiceCustomer::nextNumber()) === 1
+                && Route::has('invoices.customers.index') && Route::has('invoices.customers.store') && view()->exists('invoices.customers.index') && view()->exists('invoices.customers.form'),
             'Vorlage: PDF' => str_starts_with($vPdf, '%PDF-') && strlen($vPdf) > 1500 && Berechnung::countryCode('Litauen') === 'LT' && Berechnung::validBuyerVatId('LT100012345619'),
             'Tabellen' => Schema::hasTable('invoices') && Schema::hasTable('invoice_lines'),
             'Steuer je Satz' => $sum['groups'][0]['vat'] === 4750 && $sum['groups'][1]['vat'] === 4459 && $sum['net'] === 90700 && $sum['gross'] === 99909,

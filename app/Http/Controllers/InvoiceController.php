@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Invoice;
+use App\Models\InvoiceCustomer;
 use App\Models\Owner;
 use App\Models\Tenant;
 use App\Support\Money;
@@ -199,6 +200,8 @@ class InvoiceController extends Controller
             'tenants' => Tenant::query()->visibleTo($user)->orderBy('display_name')->get(['id', 'display_name', 'company_name', 'type']),
             'owners' => Owner::query()->visibleTo($user)->orderBy('name')->get(['id', 'name', 'vat_id']),
             'mode' => Aussteller::data()['inv_tax_mode'], 'nextNumber' => Fakturierung::nextNumber('380'),
+            'customers' => InvoiceCustomer::query()->orderBy('name')->get(['id', 'number', 'name', 'city', 'business']),
+            'preCustomer' => $inv === null ? InvoiceCustomer::query()->find((int) request()->query('customer')) : null,
         ];
     }
 
@@ -206,9 +209,10 @@ class InvoiceController extends Controller
     private function parse(Request $request, array &$errors): array
     {
         $user = $request->user();
-        $kind = in_array($request->input('recipient_kind'), ['tenant', 'owner', 'free'], true) ? $request->input('recipient_kind') : 'free';
+        $kind = in_array($request->input('recipient_kind'), ['tenant', 'owner', 'customer', 'free'], true) ? $request->input('recipient_kind') : 'free';
         $tenantId = null;
         $ownerId = null;
+        $customerId = null;
         $buyer = [
             'name' => trim((string) $request->input('b_name')), 'street' => trim((string) $request->input('b_street')), 'zip' => trim((string) $request->input('b_zip')),
             'city' => trim((string) $request->input('b_city')), 'email' => trim((string) $request->input('b_email')),
@@ -230,6 +234,14 @@ class InvoiceController extends Controller
             } else {
                 $ownerId = $o->id;
                 $buyer = array_merge(Fakturierung::buyerFromOwner($o), ['business' => $request->boolean('b_business'), 'country' => $buyer['country']]);
+            }
+        } elseif ($kind === 'customer') {
+            $c = InvoiceCustomer::query()->find((int) $request->input('customer_id'));
+            if ($c === null) {
+                $errors['customer_id'] = 'Bitte einen gespeicherten Kunden wählen.';
+            } else {
+                $customerId = $c->id;
+                $buyer = $c->toBuyer();
             }
         } elseif ($buyer['name'] === '') {
             $errors['b_name'] = 'Bitte den Namen des Empfängers eingeben.';
@@ -295,7 +307,8 @@ class InvoiceController extends Controller
         }
 
         return [
-            'recipient_kind' => $kind, 'tenant_id' => $tenantId, 'owner_id' => $ownerId, 'buyer' => $buyer, 'issued_on' => $date('issued_on'), 'due_on' => $date('due_on'),
+            'recipient_kind' => $kind, 'tenant_id' => $tenantId, 'owner_id' => $ownerId, 'customer_id' => $customerId, 'buyer' => $buyer,
+            'save_customer' => $kind === 'free' && $request->boolean('save_customer'), 'issued_on' => $date('issued_on'), 'due_on' => $date('due_on'),
             'delivery_from' => $date('delivery_from'), 'delivery_to' => $date('delivery_to'), 'buyer_reference' => mb_substr(trim((string) $request->input('buyer_reference')), 0, 100) ?: null,
             'note' => mb_substr(trim((string) $request->input('note')), 0, 2000) ?: null, 'lines' => $lines,
         ];

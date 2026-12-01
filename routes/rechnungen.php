@@ -1,16 +1,25 @@
 <?php
 
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\InvoiceCustomerController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureTwoFactor;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Support\Facades\Route;
 
 Route::pattern('invoice', '[0-9]+');
+Route::pattern('customer', '[0-9]+');
 
 // Rechnungen schreiben (Paket 45), nur Administratoren
 Route::middleware([SecurityHeaders::class, 'auth', EnsureTwoFactor::class, EnsureAdmin::class])->group(function () {
     Route::get('/rechnungen', [InvoiceController::class, 'index'])->name('invoices.index');
+    // Kunden für Rechnungen (z. B. Mieter von Monteurwohnungen)
+    Route::get('/rechnungen/kunden', [InvoiceCustomerController::class, 'index'])->name('invoices.customers.index');
+    Route::get('/rechnungen/kunden/neu', [InvoiceCustomerController::class, 'create'])->name('invoices.customers.create');
+    Route::post('/rechnungen/kunden', [InvoiceCustomerController::class, 'store'])->name('invoices.customers.store');
+    Route::get('/rechnungen/kunden/{customer}', [InvoiceCustomerController::class, 'edit'])->name('invoices.customers.edit');
+    Route::put('/rechnungen/kunden/{customer}', [InvoiceCustomerController::class, 'update'])->name('invoices.customers.update');
+    Route::delete('/rechnungen/kunden/{customer}', [InvoiceCustomerController::class, 'destroy'])->name('invoices.customers.destroy');
     Route::get('/rechnungen/neu', [InvoiceController::class, 'create'])->name('invoices.create');
     Route::post('/rechnungen', [InvoiceController::class, 'store'])->name('invoices.store');
     Route::get('/rechnungen/daten', [InvoiceController::class, 'settings'])->name('invoices.settings');
