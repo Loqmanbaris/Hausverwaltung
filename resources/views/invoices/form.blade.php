@@ -13,11 +13,11 @@
   $d = fn (string $k) => old($k, $inv?->{$k}?->format('Y-m-d') ?? '');
   $rows = [];
   if (old('lines') !== null) {
-      foreach ((array) old('lines') as $r) { $rows[] = ['name' => $r['name'] ?? '', 'qty' => $r['qty'] ?? '', 'persons' => $r['persons'] ?? '', 'unit' => $r['unit'] ?? 'C62', 'price' => $r['price'] ?? '', 'from' => $r['from'] ?? '', 'to' => $r['to'] ?? '', 'detail' => $r['detail'] ?? '', 'extra' => ! empty($r['extra']), 'rate' => $r['rate'] ?? 19, 'exempt' => $r['exempt'] ?? '']; }
+      foreach ((array) old('lines') as $r) { $rows[] = ['name' => $r['name'] ?? '', 'qty' => $r['qty'] ?? '', 'persons' => $r['persons'] ?? '', 'unit' => $r['unit'] ?? 'DAY', 'price' => $r['price'] ?? '', 'from' => $r['from'] ?? '', 'to' => $r['to'] ?? '', 'detail' => $r['detail'] ?? '', 'extra' => ! empty($r['extra']), 'rate' => $r['rate'] ?? 19, 'exempt' => $r['exempt'] ?? '']; }
   } else {
       foreach ($lines as $l) { $rows[] = ['name' => $l->name, 'qty' => rtrim(rtrim(number_format((float) $l->quantity, 3, ',', ''), '0'), ','), 'persons' => $l->persons !== null ? rtrim(rtrim(number_format((float) $l->persons, 2, ',', ''), '0'), ',') : '', 'unit' => $l->unit, 'price' => number_format((float) $l->unit_net, 2, ',', ''), 'from' => $l->period_from?->format('Y-m-d') ?? '', 'to' => $l->period_to?->format('Y-m-d') ?? '', 'detail' => (string) $l->detail, 'extra' => (bool) $l->extra, 'rate' => (int) $l->vat_rate, 'exempt' => $l->exemption]; }
   }
-  while (count($rows) < 1) { $rows[] = ['name' => '', 'qty' => '', 'persons' => '', 'unit' => 'C62', 'price' => '', 'from' => '', 'to' => '', 'detail' => '', 'extra' => false, 'rate' => 19, 'exempt' => '']; }
+  while (count($rows) < 1) { $rows[] = ['name' => '', 'qty' => '', 'persons' => '', 'unit' => 'DAY', 'price' => '', 'from' => '', 'to' => '', 'detail' => '', 'extra' => false, 'rate' => 19, 'exempt' => '']; }
   $klein = $mode === 'klein';
 @endphp
 <style>
@@ -130,7 +130,9 @@
   </div>
 
   <div class="rc-card">
-    <div class="rc-f"><label for="note">Text auf der Rechnung (steht unter der Einleitung)</label><textarea id="note" name="note" rows="2" maxlength="2000" placeholder="freiwillig">{{ old('note', $inv?->note) }}</textarea></div>
+    <div class="rc-f"><label for="intro">Einleitungstext</label><textarea id="intro" name="intro" rows="2" maxlength="500">{{ old('intro', $inv?->intro ?: $introDefault) }}</textarea></div>
+    <div class="rc-f"><label for="note">Weiterer Text (freiwillig, steht unter der Einleitung)</label><textarea id="note" name="note" rows="1" maxlength="2000">{{ old('note', $inv?->note) }}</textarea></div>
+    <p class="rc-hint">Der Einleitungstext ist aus den <a href="{{ route('invoices.settings') }}">Rechnungsdaten</a> vorbelegt und lässt sich hier für diese Rechnung ändern.</p>
   </div>
 
   <div class="rc-card rc-pos">
@@ -148,7 +150,7 @@
           </div>
           <button type="button" class="rc-del" data-del title="Position löschen" aria-label="Position löschen">🗑</button>
           <details class="rc-more" @if ($r['from'] || $r['to'] || $r['detail'] || $r['extra'] || $r['exempt']) open="open" @endif>
-            <summary>Zeitraum, Zusatzzeile, Zusätzliche Kosten</summary>
+            <summary>Zeitraum (setzt die Nächte als Anzahl), Zusatzzeile, Zusätzliche Kosten</summary>
             <div class="rc-more-in">
               <div class="rc-f"><label>Zeitraum von</label><input name="lines[{{ $i }}][from]" type="date" value="{{ $r['from'] }}"></div>
               <div class="rc-f"><label>Zeitraum bis</label><input name="lines[{{ $i }}][to]" type="date" value="{{ $r['to'] }}"></div>
@@ -205,7 +207,7 @@
     row.querySelectorAll('input,select,textarea').forEach(function(el){
       if(el.type==='checkbox'){el.checked=false;}
       else if((el.tagName==='INPUT'&&el.type!=='hidden')||el.tagName==='TEXTAREA'){el.value='';}
-      if(el.tagName==='SELECT'&&el.name.indexOf('[unit]')>0){el.value='C62';}
+      if(el.tagName==='SELECT'&&el.name.indexOf('[unit]')>0){el.value='DAY';}
       if(el.tagName==='SELECT'&&el.name.indexOf('[rate]')>0){el.value='{{ $klein ? 0 : 19 }}';}
     });
     var d=row.querySelector('details');if(d){d.open=false;}
@@ -220,6 +222,14 @@
     var row=e.target.closest('.rc-row');
     if(box.children.length>1){row.remove();}else{clear(row);}
     calc();
+  });
+  // Zeitraum gewählt: Anzahl = Nächte (bis minus von), Einheit Tag. Anzahl bleibt danach von Hand änderbar.
+  box.addEventListener('change',function(e){
+    var n=e.target.name||'';if(!/\[(from|to)\]$/.test(n)){return;}
+    var row=e.target.closest('.rc-row'),f=row.querySelector('[name$="[from]"]').value,t=row.querySelector('[name$="[to]"]').value;
+    if(!f||!t){return;}
+    var nights=Math.round((Date.parse(t+'T12:00:00Z')-Date.parse(f+'T12:00:00Z'))/86400000);
+    if(nights>0){row.querySelector('[name$="[qty]"]').value=nights;row.querySelector('select[name$="[unit]"]').value='DAY';}
   });
   box.addEventListener('input',calc);box.addEventListener('change',calc);calc();
 })();
