@@ -124,12 +124,8 @@
       <div class="rc-f"><label>Rechnungsnummer</label><input readonly value="{{ $inv?->number ?? $nextNumber.' (wird automatisch vergeben)' }}"></div>
       <div class="rc-f"><label for="buyer_reference">Referenz des Kunden</label><input id="buyer_reference" name="buyer_reference" maxlength="100" value="{{ old('buyer_reference', $inv?->buyer_reference) }}" placeholder="freiwillig, z. B. Bestellnummer"></div>
       <div class="rc-f"><label for="issued_on">Datum</label><input id="issued_on" name="issued_on" type="date" value="{{ $d('issued_on') ?: date('Y-m-d') }}"></div>
-      <div class="rc-2e">
-        <div class="rc-f"><label for="delivery_from">Lieferung oder Leistung</label><input id="delivery_from" name="delivery_from" type="date" value="{{ $d('delivery_from') }}"></div>
-        <div class="rc-f"><label for="delivery_to">bis (freiwillig)</label><input id="delivery_to" name="delivery_to" type="date" value="{{ $d('delivery_to') }}"></div>
-      </div>
       <div class="rc-f"><label for="due_on">Zahlbar bis</label><input id="due_on" name="due_on" type="date" value="{{ $d('due_on') }}"></div>
-      <p class="rc-hint">Leer = {{ $defaults['due_days'] === 0 ? 'zahlbar sofort' : $defaults['due_days'].' Tage' }}. Fehlt die Leistung, wird der Zeitraum aus den Positionen genommen.</p>
+      <p class="rc-hint">Leer = {{ $defaults['due_days'] === 0 ? 'zahlbar sofort' : $defaults['due_days'].' Tage' }}. Der Leistungszeitraum kommt aus den Zeiträumen der Positionen, ohne Zeitraum gilt das Rechnungsdatum.</p>
     </div>
   </div>
 

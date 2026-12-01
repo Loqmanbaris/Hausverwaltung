@@ -5,7 +5,8 @@ Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 ## Kunden für Rechnungen
 1. Neue Kundenliste unter Rechnungen → „Kunden“: Firmen oder Personen (z. B. Mieter einer Monteurwohnung) mit Name, Anschrift, Land, E-Mail, Telefon, USt-IdNr. und Kundennummer (K1001, K1002 …).
 2. „Rechnung erstellen“: Kunde aus „Gespeicherter Kunde“ wählen. Bei „Neuer Kunde“ ist der Haken „als Kunde speichern“ gesetzt, der Kunde landet dann gleich in der Liste. Kundennummer steht in der Maske.
-3. Geänderte Kundendaten gelten für neue Rechnungen, geschriebene Rechnungen behalten ihre Anschrift. Löschen eines Kunden lässt seine Rechnungen bestehen.
+3. „Rechnung erstellen“: Felder „Lieferung oder Leistung“ oben entfallen. Der Leistungszeitraum kommt aus den Zeiträumen der Positionen, ohne Zeitraum gilt das Rechnungsdatum.
+4. Geänderte Kundendaten gelten für neue Rechnungen, geschriebene Rechnungen behalten ihre Anschrift. Löschen eines Kunden lässt seine Rechnungen bestehen.
 Migration 2026_11_25_000001_create_invoice_customers. Selbsttest: rechnung:selbsttest
 
 ## Rechnungen im Aussehen der Vorlage (RE013) mit PDF

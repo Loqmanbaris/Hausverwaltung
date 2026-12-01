@@ -57,6 +57,11 @@ class Fakturierung
                     $d['delivery_to'] = empty($d['delivery_to']) && $to !== $from ? $to : ($d['delivery_to'] ?? null);
                 }
             }
+            // Ohne Zeitraum in den Positionen gilt das Rechnungsdatum als Leistungsdatum (Feld oben entfällt, Wunsch Inhaber 01.12.2026)
+            if (empty($d['delivery_from'])) {
+                $d['delivery_from'] = ($d['issued_on'] ?? null) ?: date('Y-m-d');
+                $d['delivery_to'] = null;
+            }
             // Freien Kunden auf Wunsch gleich in der Kundenliste speichern (Kundennummer K1001 …)
             if (! empty($d['save_customer']) && trim((string) ($d['buyer']['name'] ?? '')) !== '') {
                 $b = $d['buyer'];
