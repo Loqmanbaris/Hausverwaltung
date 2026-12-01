@@ -42,6 +42,9 @@ class InvoiceController extends Controller
             return back()->withInput()->withErrors($errors);
         }
         $inv = Fakturierung::save(null, $data, $request->user());
+        if ($request->input('go') === 'stay') {
+            return redirect()->route('invoices.edit', $inv)->with('status', 'Zwischengespeichert.');
+        }
 
         return redirect()->route('invoices.show', $inv)->with('status', 'Der Entwurf ist gespeichert. Prüfe ihn und schreibe ihn dann fest.');
     }
@@ -62,6 +65,9 @@ class InvoiceController extends Controller
             return back()->withInput()->withErrors($errors);
         }
         Fakturierung::save($invoice, $data, $request->user());
+        if ($request->input('go') === 'stay') {
+            return redirect()->route('invoices.edit', $invoice)->with('status', 'Zwischengespeichert.');
+        }
 
         return redirect()->route('invoices.show', $invoice)->with('status', 'Gespeichert.');
     }
@@ -192,7 +198,7 @@ class InvoiceController extends Controller
             'inv' => $inv, 'lines' => $inv?->lines ?? collect(),
             'tenants' => Tenant::query()->visibleTo($user)->orderBy('display_name')->get(['id', 'display_name', 'company_name', 'type']),
             'owners' => Owner::query()->visibleTo($user)->orderBy('name')->get(['id', 'name', 'vat_id']),
-            'mode' => Aussteller::data()['inv_tax_mode'],
+            'mode' => Aussteller::data()['inv_tax_mode'], 'nextNumber' => Fakturierung::nextNumber('380'),
         ];
     }
 
