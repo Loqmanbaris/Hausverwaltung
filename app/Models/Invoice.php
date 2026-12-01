@@ -15,7 +15,7 @@ class Invoice extends Model
 
     protected $fillable = [
         'number', 'type', 'status', 'recipient_kind', 'tenant_id', 'owner_id', 'customer_id', 'buyer', 'seller', 'tax_mode', 'issued_on', 'due_on',
-        'delivery_from', 'delivery_to', 'buyer_reference', 'note', 'original_id', 'net', 'vat', 'gross', 'xml', 'sent_on', 'paid_on', 'finalized_at', 'created_by',
+        'delivery_from', 'delivery_to', 'buyer_reference', 'intro', 'note', 'original_id', 'net', 'vat', 'gross', 'xml', 'sent_on', 'paid_on', 'finalized_at', 'created_by',
     ];
 
     protected function casts(): array

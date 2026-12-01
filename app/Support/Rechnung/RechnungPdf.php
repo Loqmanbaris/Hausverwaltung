@@ -140,7 +140,7 @@ class RechnungPdf
 
         // Einleitung, Text und Leistungszeitraum
         $y = max($y, 168 + count($meta) * 19) + 21;
-        $intro = $credit ? 'Wir schreiben Ihnen den folgenden Betrag gut.' : trim((string) $s['intro']);
+        $intro = $credit ? 'Wir schreiben Ihnen den folgenden Betrag gut.' : (trim((string) $inv->intro) !== '' ? trim((string) $inv->intro) : trim((string) $s['intro']));
         foreach ($this->wrap($intro, self::X1 - 53, 9) as $t) {
             $this->left(53, $y, $t, 9);
             $y += 13;

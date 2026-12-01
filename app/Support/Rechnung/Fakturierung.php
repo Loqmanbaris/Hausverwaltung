@@ -77,7 +77,7 @@ class Fakturierung
             $attrs = [
                 'recipient_kind' => $d['recipient_kind'], 'tenant_id' => $d['tenant_id'] ?? null, 'owner_id' => $d['owner_id'] ?? null, 'customer_id' => $d['customer_id'] ?? null, 'buyer' => $d['buyer'],
                 'tax_mode' => $mode, 'issued_on' => $d['issued_on'] ?? null, 'due_on' => $d['due_on'] ?? null, 'delivery_from' => $d['delivery_from'] ?? null,
-                'delivery_to' => $d['delivery_to'] ?? null, 'buyer_reference' => $d['buyer_reference'] ?? null, 'note' => $d['note'] ?? null,
+                'delivery_to' => $d['delivery_to'] ?? null, 'buyer_reference' => $d['buyer_reference'] ?? null, 'intro' => $d['intro'] ?? null, 'note' => $d['note'] ?? null,
             ];
             if ($inv === null) {
                 $inv = Invoice::query()->create($attrs + ['type' => '380', 'status' => 'entwurf', 'created_by' => $user->id]);
@@ -190,7 +190,7 @@ class Fakturierung
             $c = Invoice::query()->create([
                 'type' => '381', 'status' => 'festgeschrieben', 'recipient_kind' => $orig->recipient_kind, 'tenant_id' => $orig->tenant_id, 'owner_id' => $orig->owner_id, 'customer_id' => $orig->customer_id,
                 'buyer' => $orig->buyer, 'seller' => $orig->seller, 'tax_mode' => $orig->tax_mode, 'issued_on' => $issued, 'due_on' => $issued,
-                'delivery_from' => $orig->delivery_from, 'delivery_to' => $orig->delivery_to, 'buyer_reference' => $orig->buyer_reference,
+                'delivery_from' => $orig->delivery_from, 'delivery_to' => $orig->delivery_to, 'buyer_reference' => $orig->buyer_reference, 'intro' => null,
                 'note' => 'Gutschrift zur Rechnung '.$orig->number.' vom '.$orig->issued_on->format('d.m.Y'), 'original_id' => $orig->id,
                 'net' => $orig->net, 'vat' => $orig->vat, 'gross' => $orig->gross, 'finalized_at' => now(), 'created_by' => $user->id,
             ]);

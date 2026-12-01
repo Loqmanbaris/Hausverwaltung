@@ -80,7 +80,7 @@ col.c1{width:16.6mm}col.c2{width:30mm}col.c3{width:49.7mm}col.c4{width:22.2mm}co
     </div>
   </div>
   <div class="intro">
-    <p>{{ $credit ? 'Wir schreiben Ihnen den folgenden Betrag gut.' : $s['intro'] }}</p>
+    <p>{{ $credit ? 'Wir schreiben Ihnen den folgenden Betrag gut.' : (trim((string) $inv->intro) !== '' ? $inv->intro : $s['intro']) }}</p>
     @if (! $hasPeriods && $inv->delivery_from)<p>Leistungszeitraum: {{ $inv->delivery_from->format('d.m.Y') }}@if ($inv->delivery_to && $inv->delivery_to != $inv->delivery_from) bis {{ $inv->delivery_to->format('d.m.Y') }}@endif</p>@endif
     @if ($inv->buyer_reference)<p>Ihre Referenz: {{ $inv->buyer_reference }}</p>@endif
     @if ($inv->note)<p style="white-space:pre-line">{{ $inv->note }}</p>@endif

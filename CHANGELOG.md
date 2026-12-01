@@ -2,6 +2,12 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Rechnung erstellen: Nächte aus dem Zeitraum, Einleitungstext
+1. Wird bei einer Position ein Zeitraum gewählt, steht die Zahl der Nächte (bis minus von) gleich als Anzahl da, Einheit „Tag“. Die Anzahl lässt sich danach von Hand ändern.
+2. Neue Positionen haben als Einheit „Tag“.
+3. Einleitungstext je Rechnung: vorbelegt mit dem Text aus den Rechnungsdaten („Unsere Lieferungen/Leistungen stellen wir Ihnen wie folgt in Rechnung.“), für eine Rechnung änderbar. Das bisherige Textfeld heißt jetzt „Weiterer Text“.
+Migration 2026_11_26_000001_add_intro_to_invoices. Selbsttest: rechnung:selbsttest
+
 ## Kunden für Rechnungen
 1. Neue Kundenliste unter Rechnungen → „Kunden“: Firmen oder Personen (z. B. Mieter einer Monteurwohnung) mit Name, Anschrift, Land, E-Mail, Telefon, USt-IdNr. und Kundennummer (K1001, K1002 …).
 2. „Rechnung erstellen“: Kunde aus „Gespeicherter Kunde“ wählen. Bei „Neuer Kunde“ ist der Haken „als Kunde speichern“ gesetzt, der Kunde landet dann gleich in der Liste. Kundennummer steht in der Maske.

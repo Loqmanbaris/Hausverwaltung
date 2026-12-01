@@ -199,7 +199,7 @@ class InvoiceController extends Controller
             'inv' => $inv, 'lines' => $inv?->lines ?? collect(),
             'tenants' => Tenant::query()->visibleTo($user)->orderBy('display_name')->get(['id', 'display_name', 'company_name', 'type']),
             'owners' => Owner::query()->visibleTo($user)->orderBy('name')->get(['id', 'name', 'vat_id']),
-            'mode' => Aussteller::data()['inv_tax_mode'], 'nextNumber' => Fakturierung::nextNumber('380'),
+            'mode' => Aussteller::data()['inv_tax_mode'], 'introDefault' => Aussteller::data()['inv_intro'], 'nextNumber' => Fakturierung::nextNumber('380'),
             'customers' => InvoiceCustomer::query()->orderBy('name')->get(['id', 'number', 'name', 'city', 'business']),
             'preCustomer' => $inv === null ? InvoiceCustomer::query()->find((int) request()->query('customer')) : null,
         ];
@@ -311,6 +311,8 @@ class InvoiceController extends Controller
             'save_customer' => $kind === 'free' && $request->boolean('save_customer'), 'issued_on' => $date('issued_on'), 'due_on' => $date('due_on'),
             'delivery_from' => $date('delivery_from'), 'delivery_to' => $date('delivery_to'), 'buyer_reference' => mb_substr(trim((string) $request->input('buyer_reference')), 0, 100) ?: null,
             'note' => mb_substr(trim((string) $request->input('note')), 0, 2000) ?: null, 'lines' => $lines,
+            // Einleitung: nur speichern, wenn sie vom Standard aus den Rechnungsdaten abweicht
+            'intro' => ($intro = mb_substr(trim((string) $request->input('intro')), 0, 500)) !== '' && $intro !== Aussteller::data()['inv_intro'] ? $intro : null,
         ];
     }
 }
