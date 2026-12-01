@@ -65,24 +65,24 @@ class RechnungPdf
     }
 
     /**
-     * Aufteilung der Summen wie in der Vorlage: Zwischensumme = steuerpflichtige Positionen (netto), je Steuersatz eine Zeile,
-     * „Zusätzliche Kosten“ = Positionen mit 0 % (z. B. durchlaufende oder steuerfreie Kosten). Gesamtbetrag = alles zusammen.
+     * Aufteilung der Summen wie in der Vorlage: Zwischensumme = Positionen ohne Haken „Zusätzliche Kosten“ (netto),
+     * je Steuersatz eine Zeile (Steuer aller Positionen, Satz je Position wählbar), „Zusätzliche Kosten“ = Positionen mit Haken (netto).
      *
+     * @param  int  $extraNet  Netto der Positionen „Zusätzliche Kosten“ in Cent
      * @return array{sub: int, taxes: array<int, array{rate: float, vat: int}>, extra: int, gross: int}
      */
-    public static function split(array $sum): array
+    public static function split(array $sum, int $extraNet = 0): array
     {
         $taxed = array_values(array_filter($sum['groups'], fn ($g) => $g['rate'] > 0));
-        $free = array_sum(array_map(fn ($g) => $g['rate'] > 0 ? 0 : $g['net'], $sum['groups']));
-        if ($taxed === []) {
-            // nur steuerfreie Positionen (z. B. Kleinunternehmer): alles ist Zwischensumme
-            return ['sub' => $sum['net'], 'taxes' => [['rate' => 0.0, 'vat' => 0]], 'extra' => 0, 'gross' => $sum['gross']];
-        }
+        $taxes = $taxed === [] ? [['rate' => 0.0, 'vat' => 0]] : array_map(fn ($g) => ['rate' => (float) $g['rate'], 'vat' => (int) $g['vat']], $taxed);
 
-        return [
-            'sub' => array_sum(array_column($taxed, 'net')), 'taxes' => array_map(fn ($g) => ['rate' => (float) $g['rate'], 'vat' => (int) $g['vat']], $taxed),
-            'extra' => $free, 'gross' => $sum['gross'],
-        ];
+        return ['sub' => $sum['net'] - $extraNet, 'taxes' => $taxes, 'extra' => $extraNet, 'gross' => $sum['gross']];
+    }
+
+    /** Netto der Positionen mit Haken „Zusätzliche Kosten“ in Cent. */
+    public static function extraNet(Invoice $inv): int
+    {
+        return (int) $inv->lines->filter(fn ($l) => (bool) $l->extra)->sum(fn ($l) => $l->netCents());
     }
 
     private function draw(Invoice $inv, array $sum): string
@@ -179,7 +179,7 @@ class RechnungPdf
         }
 
         // Summen
-        $t = self::split($sum);
+        $t = self::split($sum, self::extraNet($inv));
         $lines = [['Zwischensumme', self::signed($sign, $t['sub'])]];
         foreach ($t['taxes'] as $tx) {
             $lines[] = ['Steuersatz  '.self::num($tx['rate'], 2).' %', self::signed($sign, $tx['vat'])];

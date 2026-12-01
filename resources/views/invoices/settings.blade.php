@@ -39,6 +39,7 @@
     <div><label for="inv_brand">Schriftzug oben (schwarzes Feld)</label><input id="inv_brand" name="inv_brand" maxlength="40" value="{{ old('inv_brand', $d['inv_brand']) }}" style="{{ $box }}"></div>
     <div><label for="inv_brand_sub">Schriftzug darunter (Petrol)</label><input id="inv_brand_sub" name="inv_brand_sub" maxlength="40" value="{{ old('inv_brand_sub', $d['inv_brand_sub']) }}" style="{{ $box }}"></div>
   </div>
+  <div><label for="inv_next_number">Nächste Rechnungsnummer</label><input id="inv_next_number" name="inv_next_number" inputmode="numeric" value="{{ old('inv_next_number', $d['inv_next_number']) }}" style="{{ $box }}"><small class="sd-muted">Nummern wie in der Vorlage: RE019, RE020 … Es geht nie unter die höchste schon vergebene Nummer zurück.</small></div>
   <div><label for="inv_bank_name">Name der Bank (steht unten über der IBAN)</label><input id="inv_bank_name" name="inv_bank_name" maxlength="120" value="{{ old('inv_bank_name', $d['inv_bank_name']) }}" placeholder="z. B. Kreissparkasse Walsrode" style="{{ $box }}"></div>
   <div><label for="inv_intro">Einleitungssatz</label><input id="inv_intro" name="inv_intro" maxlength="300" value="{{ old('inv_intro', $d['inv_intro']) }}" style="{{ $box }}"></div>
   <div><label for="inv_thanks">Schlusssatz</label><input id="inv_thanks" name="inv_thanks" maxlength="300" value="{{ old('inv_thanks', $d['inv_thanks']) }}" style="{{ $box }}"><small class="sd-muted">Zahlungsziel 0 Tage ergibt „Zahlbar sofort, rein netto.“ wie in der Vorlage.</small></div>

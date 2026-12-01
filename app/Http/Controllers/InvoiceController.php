@@ -171,7 +171,7 @@ class InvoiceController extends Controller
             'inv_bic' => ['nullable', 'string', 'max:15'], 'inv_holder' => ['nullable', 'string', 'max:190'], 'inv_due_days' => ['nullable', 'integer', 'min:0', 'max:180'],
             'inv_tax_mode' => ['required', 'in:regel,klein'], 'inv_note' => ['nullable', 'string', 'max:1000'],
             'inv_brand' => ['nullable', 'string', 'max:40'], 'inv_brand_sub' => ['nullable', 'string', 'max:40'], 'inv_bank_name' => ['nullable', 'string', 'max:120'],
-            'inv_intro' => ['nullable', 'string', 'max:300'], 'inv_thanks' => ['nullable', 'string', 'max:300'],
+            'inv_intro' => ['nullable', 'string', 'max:300'], 'inv_thanks' => ['nullable', 'string', 'max:300'], 'inv_next_number' => ['nullable', 'integer', 'min:1', 'max:999999'],
         ]);
         $values = [];
         foreach (array_keys(Aussteller::FIELDS) as $k) {
@@ -280,7 +280,7 @@ class InvoiceController extends Controller
             $unit = array_key_exists((string) ($row['unit'] ?? ''), Berechnung::UNITS) ? (string) $row['unit'] : 'C62';
             $lines[] = [
                 'name' => mb_substr($name, 0, 300), 'quantity' => $qty ?? 1, 'persons' => $persons !== null && $persons > 0 ? $persons : null, 'unit' => $unit, 'unit_net' => $price ?? '0.00',
-                'period_from' => $pFrom, 'period_to' => $pTo, 'detail' => mb_substr($detail, 0, 300) ?: null,
+                'period_from' => $pFrom, 'period_to' => $pTo, 'detail' => mb_substr($detail, 0, 300) ?: null, 'extra' => ! empty($row['extra']),
                 'vat_rate' => in_array($rate, Berechnung::RATES, true) ? $rate : 19, 'exemption' => mb_substr(trim((string) ($row['exempt'] ?? '')), 0, 190) ?: null,
             ];
         }

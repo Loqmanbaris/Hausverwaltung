@@ -12,11 +12,11 @@
   $d = fn (string $k) => old($k, $inv?->{$k}?->format('Y-m-d') ?? '');
   $rows = [];
   if (old('lines') !== null) {
-      foreach ((array) old('lines') as $r) { $rows[] = ['name' => $r['name'] ?? '', 'qty' => $r['qty'] ?? '', 'persons' => $r['persons'] ?? '', 'unit' => $r['unit'] ?? 'C62', 'price' => $r['price'] ?? '', 'from' => $r['from'] ?? '', 'to' => $r['to'] ?? '', 'detail' => $r['detail'] ?? '', 'rate' => $r['rate'] ?? 19, 'exempt' => $r['exempt'] ?? '']; }
+      foreach ((array) old('lines') as $r) { $rows[] = ['name' => $r['name'] ?? '', 'qty' => $r['qty'] ?? '', 'persons' => $r['persons'] ?? '', 'unit' => $r['unit'] ?? 'C62', 'price' => $r['price'] ?? '', 'from' => $r['from'] ?? '', 'to' => $r['to'] ?? '', 'detail' => $r['detail'] ?? '', 'extra' => ! empty($r['extra']), 'rate' => $r['rate'] ?? 19, 'exempt' => $r['exempt'] ?? '']; }
   } else {
-      foreach ($lines as $l) { $rows[] = ['name' => $l->name, 'qty' => rtrim(rtrim(number_format((float) $l->quantity, 3, ',', ''), '0'), ','), 'persons' => $l->persons !== null ? rtrim(rtrim(number_format((float) $l->persons, 2, ',', ''), '0'), ',') : '', 'unit' => $l->unit, 'price' => number_format((float) $l->unit_net, 2, ',', ''), 'from' => $l->period_from?->format('Y-m-d') ?? '', 'to' => $l->period_to?->format('Y-m-d') ?? '', 'detail' => (string) $l->detail, 'rate' => (int) $l->vat_rate, 'exempt' => $l->exemption]; }
+      foreach ($lines as $l) { $rows[] = ['name' => $l->name, 'qty' => rtrim(rtrim(number_format((float) $l->quantity, 3, ',', ''), '0'), ','), 'persons' => $l->persons !== null ? rtrim(rtrim(number_format((float) $l->persons, 2, ',', ''), '0'), ',') : '', 'unit' => $l->unit, 'price' => number_format((float) $l->unit_net, 2, ',', ''), 'from' => $l->period_from?->format('Y-m-d') ?? '', 'to' => $l->period_to?->format('Y-m-d') ?? '', 'detail' => (string) $l->detail, 'extra' => (bool) $l->extra, 'rate' => (int) $l->vat_rate, 'exempt' => $l->exemption]; }
   }
-  while (count($rows) < 3) { $rows[] = ['name' => '', 'qty' => '', 'persons' => '', 'unit' => 'C62', 'price' => '', 'from' => '', 'to' => '', 'detail' => '', 'rate' => 19, 'exempt' => '']; }
+  while (count($rows) < 3) { $rows[] = ['name' => '', 'qty' => '', 'persons' => '', 'unit' => 'C62', 'price' => '', 'from' => '', 'to' => '', 'detail' => '', 'extra' => false, 'rate' => 19, 'exempt' => '']; }
   $klein = $mode === 'klein';
 @endphp
 <style>
@@ -85,7 +85,7 @@
 
   <div class="sd-card">
     <h2 style="margin:0 0 .3rem">Positionen</h2>
-    <p class="sd-muted" style="margin:0 0 .4rem">Wie in der Rechnungsvorlage: Preis = Anzahl × Personen × Einzelpreis „a“ (netto). Personen leer lassen, wenn nicht nach Personen abgerechnet wird. Die Zusatzzeile (z. B. Anschrift der Unterkunft) steht in der Tabelle unter dem Zeitraum. Bei Steuersatz 0 % muss der Grund der Steuerbefreiung stehen.@if (! $klein) Hausverwaltung: meist 19 %. Beherbergung (Montage-Wohnung): 7 %.@endif</p>
+    <p class="sd-muted" style="margin:0 0 .4rem">Wie in der Rechnungsvorlage: Preis = Anzahl × Personen × Einzelpreis „a“ (netto). Personen leer lassen, wenn nicht nach Personen abgerechnet wird. Die Zusatzzeile (z. B. Anschrift der Unterkunft) steht in der Tabelle unter dem Zeitraum. Den Steuersatz (19, 7 oder 0 %) wählst du je Position. Positionen mit Haken „Zusätzliche Kosten“ stehen unten in dieser Zeile statt in der Zwischensumme. Bei Steuersatz 0 % muss der Grund der Steuerbefreiung stehen.@if (! $klein) Hausverwaltung: meist 19 %. Beherbergung (Montage-Wohnung): 7 %.@endif</p>
     <div id="lines">
       @foreach ($rows as $i => $r)
         <div class="iv-row">
@@ -98,7 +98,7 @@
           <div class="half"><label>Zeitraum von</label><input name="lines[{{ $i }}][from]" type="date" value="{{ $r['from'] }}" style="{{ $box }}"></div>
           <div class="half"><label>Zeitraum bis</label><input name="lines[{{ $i }}][to]" type="date" value="{{ $r['to'] }}" style="{{ $box }}"></div>
           <div class="half"><label>Zusatzzeile unter dem Zeitraum (freiwillig, z. B. Anschrift)</label><textarea name="lines[{{ $i }}][detail]" rows="2" maxlength="300" style="{{ $box }}">{{ $r['detail'] }}</textarea></div>
-          <div class="half"><label>Grund bei 0 % (Steuerbefreiung)</label><input name="lines[{{ $i }}][exempt]" list="exempt-list" value="{{ $r['exempt'] }}" maxlength="190" style="{{ $box }}"><div class="total" data-total></div></div>
+          <div class="half"><label>Grund bei 0 % (Steuerbefreiung)</label><input name="lines[{{ $i }}][exempt]" list="exempt-list" value="{{ $r['exempt'] }}" maxlength="190" style="{{ $box }}"><label style="display:block;margin-top:.4rem"><input type="checkbox" name="lines[{{ $i }}][extra]" value="1" @checked($r['extra'])> zählt unter „Zusätzliche Kosten“</label><div class="total" data-total></div></div>
         </div>
       @endforeach
     </div>
@@ -121,7 +121,8 @@
     var c=box.children[box.children.length-1].cloneNode(true);
     c.querySelectorAll('input,select,textarea').forEach(function(el){
       if(el.name){el.name=el.name.replace(/lines\[\d+\]/,'lines['+n+']');}
-      if((el.tagName==='INPUT'&&el.type!=='hidden')||el.tagName==='TEXTAREA'){el.value='';}
+      if(el.type==='checkbox'){el.checked=false;}
+      else if((el.tagName==='INPUT'&&el.type!=='hidden')||el.tagName==='TEXTAREA'){el.value='';}
       if(el.tagName==='SELECT'&&el.name.indexOf('[unit]')>0){el.value='C62';}
       if(el.tagName==='SELECT'&&el.name.indexOf('[rate]')>0){el.value='{{ $klein ? 0 : 19 }}';}
     });

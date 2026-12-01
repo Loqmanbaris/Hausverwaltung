@@ -56,7 +56,7 @@ col.c1{width:16.6mm}col.c2{width:30mm}col.c3{width:49.7mm}col.c4{width:22.2mm}co
   $credit = $inv->isCredit();
   $sign = $credit ? '-' : '';
   $eur = fn (int $c) => RechnungPdf::signed($sign, $c);
-  $t = RechnungPdf::split($sum);
+  $t = RechnungPdf::split($sum, RechnungPdf::extraNet($inv));
   $country = trim((string) ($b['country'] ?? ''));
   $hasPeriods = $inv->lines->contains(fn ($l) => $l->period_from !== null);
   $orig = $inv->original_id ? \App\Models\Invoice::query()->find($inv->original_id) : null;

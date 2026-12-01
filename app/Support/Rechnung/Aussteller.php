@@ -13,14 +13,14 @@ class Aussteller
         'inv_iban' => 'IBAN', 'inv_bic' => 'BIC', 'inv_holder' => 'Kontoinhaber', 'inv_due_days' => 'Zahlungsziel in Tagen',
         'inv_tax_mode' => 'Steuerart', 'inv_note' => 'Hinweistext auf jeder Rechnung',
         'inv_brand' => 'Schriftzug oben (schwarzes Feld)', 'inv_brand_sub' => 'Schriftzug darunter (farbiges Feld)', 'inv_bank_name' => 'Name der Bank',
-        'inv_intro' => 'Einleitungssatz', 'inv_thanks' => 'Schlusssatz',
+        'inv_intro' => 'Einleitungssatz', 'inv_thanks' => 'Schlusssatz', 'inv_next_number' => 'Nächste Rechnungsnummer',
     ];
 
     /** Vorbelegung wie in der Rechnungsvorlage (Excel „Rechnungen Vorlage 2026“). */
     public const DEFAULTS = [
         'inv_brand' => 'Baris', 'inv_brand_sub' => 'Immobilienverwaltung',
         'inv_intro' => 'Unsere Lieferungen/Leistungen stellen wir Ihnen wie folgt in Rechnung.',
-        'inv_thanks' => 'Vielen Dank für die gute Zusammenarbeit.',
+        'inv_thanks' => 'Vielen Dank für die gute Zusammenarbeit.', 'inv_next_number' => '19',
     ];
 
     /** @return array<string, string> */
@@ -34,6 +34,7 @@ class Aussteller
             $out[$k] = trim((string) Settings::get($k, $default));
         }
         $out['inv_tax_mode'] = $out['inv_tax_mode'] === 'klein' ? 'klein' : 'regel';
+        $out['inv_next_number'] = (string) max(1, (int) ($out['inv_next_number'] !== '' ? $out['inv_next_number'] : 19));
         $out['inv_due_days'] = (string) max(0, min(180, (int) ($out['inv_due_days'] !== '' ? $out['inv_due_days'] : 14)));
 
         return $out;

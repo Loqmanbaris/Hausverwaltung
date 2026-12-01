@@ -9,11 +9,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** Position einer Rechnung (Paket 45). Preis = Menge × Personen × Einzelpreis (Personen leer = 1). */
 class InvoiceLine extends Model
 {
-    protected $fillable = ['invoice_id', 'pos', 'name', 'quantity', 'persons', 'unit', 'unit_net', 'period_from', 'period_to', 'detail', 'vat_rate', 'exemption'];
+    protected $fillable = ['invoice_id', 'pos', 'name', 'quantity', 'persons', 'unit', 'unit_net', 'period_from', 'period_to', 'detail', 'extra', 'vat_rate', 'exemption'];
 
     protected function casts(): array
     {
-        return ['quantity' => 'decimal:3', 'persons' => 'decimal:2', 'unit_net' => 'decimal:2', 'vat_rate' => 'decimal:2', 'period_from' => 'date:Y-m-d', 'period_to' => 'date:Y-m-d'];
+        return ['quantity' => 'decimal:3', 'persons' => 'decimal:2', 'unit_net' => 'decimal:2', 'vat_rate' => 'decimal:2', 'period_from' => 'date:Y-m-d', 'period_to' => 'date:Y-m-d', 'extra' => 'boolean'];
     }
 
     public function invoice(): BelongsTo

@@ -70,7 +70,7 @@ class Fakturierung
             foreach (array_values($d['lines']) as $i => $l) {
                 $inv->lines()->create([
                     'pos' => $i + 1, 'name' => $l['name'], 'quantity' => $l['quantity'], 'persons' => $l['persons'] ?? null, 'unit' => $l['unit'], 'unit_net' => $l['unit_net'],
-                    'period_from' => $l['period_from'] ?? null, 'period_to' => $l['period_to'] ?? null, 'detail' => $l['detail'] ?? null,
+                    'period_from' => $l['period_from'] ?? null, 'period_to' => $l['period_to'] ?? null, 'detail' => $l['detail'] ?? null, 'extra' => ! empty($l['extra']),
                     'vat_rate' => $mode === 'klein' ? 0 : $l['vat_rate'], 'exemption' => $mode === 'klein' ? Berechnung::SMALL_BUSINESS : ((float) $l['vat_rate'] <= 0 ? $l['exemption'] : null),
                 ]);
             }
@@ -97,16 +97,22 @@ class Fakturierung
         $inv->update(['net' => $t['net'] / 100, 'vat' => $t['vat'] / 100, 'gross' => $t['gross'] / 100]);
     }
 
-    /** Nächste Rechnungsnummer: RE-2026-0001 bzw. GS-2026-0001, fortlaufend je Jahr und Art. */
-    public static function nextNumber(string $type, int $year): string
+    /**
+     * Nächste Nummer wie in der Rechnungsvorlage: RE019, RE020 … bzw. GS001 für Gutschriften, fortlaufend über die Jahre.
+     * Rechnungen beginnen frühestens bei „Nächste Rechnungsnummer“ aus den Rechnungsdaten (Vorbelegung 19, Wunsch Inhaber 01.12.2026).
+     */
+    public static function nextNumber(string $type, int $year = 0): string
     {
         $prefix = $type === '381' ? 'GS' : 'RE';
         $max = 0;
-        foreach (Invoice::query()->where('number', 'like', $prefix.'-'.$year.'-%')->lockForUpdate()->pluck('number') as $n) {
-            $max = max($max, (int) substr((string) $n, strlen($prefix.'-'.$year.'-')));
+        foreach (Invoice::query()->where('number', 'like', $prefix.'%')->lockForUpdate()->pluck('number') as $n) {
+            if (preg_match('/^'.$prefix.'(\d+)$/', (string) $n, $m) === 1) {
+                $max = max($max, (int) $m[1]);
+            }
         }
+        $start = $type === '381' ? 1 : max(1, (int) Aussteller::data()['inv_next_number']);
 
-        return sprintf('%s-%d-%04d', $prefix, $year, $max + 1);
+        return sprintf('%s%03d', $prefix, max($max + 1, $start));
     }
 
     /** Festschreiben: prüft die Pflichtangaben, vergibt die Nummer, friert Aussteller und Beträge ein und erzeugt die XRechnung (bei Unternehmen). */
@@ -171,7 +177,7 @@ class Fakturierung
                 'net' => $orig->net, 'vat' => $orig->vat, 'gross' => $orig->gross, 'finalized_at' => now(), 'created_by' => $user->id,
             ]);
             foreach ($orig->lines()->get() as $l) {
-                $c->lines()->create($l->only(['pos', 'name', 'quantity', 'persons', 'unit', 'unit_net', 'period_from', 'period_to', 'detail', 'vat_rate', 'exemption']));
+                $c->lines()->create($l->only(['pos', 'name', 'quantity', 'persons', 'unit', 'unit_net', 'period_from', 'period_to', 'detail', 'extra', 'vat_rate', 'exemption']));
             }
             $c->update(['number' => self::nextNumber('381', (int) substr($issued, 0, 4))]);
             self::attachXml($c->refresh());
