@@ -30,22 +30,22 @@
 
 <div class="sd-card">
   <h2 style="margin-top:0">Empfänger</h2>
-  <p style="margin:0">{{ $b['name'] ?? '' }}<br>{{ $b['street'] ?? '' }}<br>{{ $b['zip'] ?? '' }} {{ $b['city'] ?? '' }}@if (! empty($b['email']))<br>{{ $b['email'] }}@endif @if (! empty($b['vat_id']))<br>USt-IdNr. {{ $b['vat_id'] }}@endif</p>
+  <p style="margin:0">{{ $b['name'] ?? '' }}<br>{{ $b['street'] ?? '' }}<br>{{ $b['zip'] ?? '' }} {{ $b['city'] ?? '' }}@if (! empty($b['country']))<br>{{ $b['country'] }}@endif @if (! empty($b['email']))<br>{{ $b['email'] }}@endif @if (! empty($b['vat_id']))<br>USt-IdNr. {{ $b['vat_id'] }}@endif</p>
   <p class="sd-muted" style="margin:.4rem 0 0">{{ ! empty($b['business']) ? 'Unternehmen: mit E-Rechnung (XML)' : 'Privatperson: Rechnung als PDF, keine E-Rechnung nötig' }}</p>
 </div>
 
 <div class="sd-card" style="overflow-x:auto">
   <h2 style="margin-top:0">Positionen</h2>
   <p class="sd-muted" style="margin-top:0">Leistung: {{ $de($inv->delivery_from) }}@if ($inv->delivery_to && $inv->delivery_to != $inv->delivery_from) bis {{ $de($inv->delivery_to) }}@endif · Rechnungsdatum {{ $de($inv->issued_on) }} · zahlbar bis {{ $de($inv->due_on) }}</p>
-  <table style="width:100%;min-width:520px">
-    <thead><tr><th>Bezeichnung</th><th style="text-align:right">Menge</th><th style="text-align:right">Einzelpreis</th><th style="text-align:right">USt</th><th style="text-align:right">Netto</th></tr></thead>
+  <table style="width:100%;min-width:680px">
+    <thead><tr><th style="text-align:right">Anzahl</th><th>Bezeichnung</th><th>Zeitraum</th><th style="text-align:right">Personen</th><th style="text-align:right">a</th><th style="text-align:right">USt</th><th style="text-align:right">Preis</th></tr></thead>
     <tbody>
       @foreach ($inv->lines as $l)
-        <tr><td>{{ $l->name }}@if ($l->exemption)<br><span class="sd-muted">{{ $l->exemption }}</span>@endif</td><td style="text-align:right">{{ $num($l->quantity, 3) }} {{ $units[$l->unit] ?? '' }}</td><td style="text-align:right">{{ number_format((float) $l->unit_net, 2, ',', '.') }} €</td><td style="text-align:right">{{ $num($l->vat_rate) }} %</td><td style="text-align:right">{{ $eur(\App\Support\Rechnung\Berechnung::lineNet((float) $l->quantity, (float) $l->unit_net)) }}</td></tr>
+        <tr><td style="text-align:right">{{ $num($l->quantity, 3) }} {{ $units[$l->unit] ?? '' }}</td><td>{{ $l->name }}@if ($l->exemption)<br><span class="sd-muted">{{ $l->exemption }}</span>@endif</td><td>{{ $l->periodText() }}@if ($l->detail)<br><span class="sd-muted" style="white-space:pre-line">{{ $l->detail }}</span>@endif</td><td style="text-align:right">{{ $l->persons !== null ? $num($l->persons) : '' }}</td><td style="text-align:right">{{ number_format((float) $l->unit_net, 2, ',', '.') }} €</td><td style="text-align:right">{{ $num($l->vat_rate) }} %</td><td style="text-align:right">{{ $eur($l->netCents()) }}</td></tr>
       @endforeach
-      <tr><td colspan="4" style="text-align:right">Summe netto</td><td style="text-align:right">{{ $sign }}{{ $eur($sum['net']) }}</td></tr>
-      @foreach ($sum['groups'] as $g)@if ($g['rate'] > 0)<tr><td colspan="4" style="text-align:right">Umsatzsteuer {{ $num($g['rate']) }} %</td><td style="text-align:right">{{ $sign }}{{ $eur($g['vat']) }}</td></tr>@endif @endforeach
-      <tr><td colspan="4" style="text-align:right"><strong>{{ $inv->isCredit() ? 'Gutschriftbetrag' : 'Rechnungsbetrag' }}</strong></td><td style="text-align:right"><strong>{{ $sign }}{{ $eur($sum['gross']) }}</strong></td></tr>
+      <tr><td colspan="6" style="text-align:right">Summe netto</td><td style="text-align:right">{{ $sign }}{{ $eur($sum['net']) }}</td></tr>
+      @foreach ($sum['groups'] as $g)@if ($g['rate'] > 0)<tr><td colspan="6" style="text-align:right">Umsatzsteuer {{ $num($g['rate']) }} %</td><td style="text-align:right">{{ $sign }}{{ $eur($g['vat']) }}</td></tr>@endif @endforeach
+      <tr><td colspan="6" style="text-align:right"><strong>{{ $inv->isCredit() ? 'Gutschriftbetrag' : 'Rechnungsbetrag' }}</strong></td><td style="text-align:right"><strong>{{ $sign }}{{ $eur($sum['gross']) }}</strong></td></tr>
     </tbody>
   </table>
   @if ($inv->note)<p style="margin-bottom:0">{{ $inv->note }}</p>@endif
@@ -56,7 +56,8 @@
   @if ($inv->isDraft())
     <div class="sd-actions" style="margin-bottom:.8rem">
       <a class="sd-btn sec" href="{{ route('invoices.edit', $inv) }}">Bearbeiten</a>
-      <a class="sd-btn sec" href="{{ route('invoices.view', $inv) }}" target="_blank" rel="noopener">Vorschau</a>
+      <a class="sd-btn sec" href="{{ route('invoices.view', $inv) }}" target="_blank" rel="noopener">Vorschau / Drucken</a>
+      <a class="sd-btn sec" href="{{ route('invoices.pdf', $inv) }}">PDF (Entwurf)</a>
       <form method="POST" action="{{ route('invoices.destroy', $inv) }}" style="display:inline" onsubmit="return confirm('Entwurf löschen?')">@csrf @method('DELETE')<button class="sd-btn sec" type="submit">Löschen</button></form>
     </div>
     <form method="POST" action="{{ route('invoices.finalize', $inv) }}" style="display:grid;gap:.5rem" onsubmit="return confirm('Festschreiben? Danach ist die Rechnung unveränderlich und bekommt ihre Nummer.')">

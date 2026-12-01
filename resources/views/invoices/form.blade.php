@@ -12,17 +12,19 @@
   $d = fn (string $k) => old($k, $inv?->{$k}?->format('Y-m-d') ?? '');
   $rows = [];
   if (old('lines') !== null) {
-      foreach ((array) old('lines') as $r) { $rows[] = ['name' => $r['name'] ?? '', 'qty' => $r['qty'] ?? '', 'unit' => $r['unit'] ?? 'C62', 'price' => $r['price'] ?? '', 'rate' => $r['rate'] ?? 19, 'exempt' => $r['exempt'] ?? '']; }
+      foreach ((array) old('lines') as $r) { $rows[] = ['name' => $r['name'] ?? '', 'qty' => $r['qty'] ?? '', 'persons' => $r['persons'] ?? '', 'unit' => $r['unit'] ?? 'C62', 'price' => $r['price'] ?? '', 'from' => $r['from'] ?? '', 'to' => $r['to'] ?? '', 'detail' => $r['detail'] ?? '', 'rate' => $r['rate'] ?? 19, 'exempt' => $r['exempt'] ?? '']; }
   } else {
-      foreach ($lines as $l) { $rows[] = ['name' => $l->name, 'qty' => rtrim(rtrim(number_format((float) $l->quantity, 3, ',', ''), '0'), ','), 'unit' => $l->unit, 'price' => number_format((float) $l->unit_net, 2, ',', ''), 'rate' => (int) $l->vat_rate, 'exempt' => $l->exemption]; }
+      foreach ($lines as $l) { $rows[] = ['name' => $l->name, 'qty' => rtrim(rtrim(number_format((float) $l->quantity, 3, ',', ''), '0'), ','), 'persons' => $l->persons !== null ? rtrim(rtrim(number_format((float) $l->persons, 2, ',', ''), '0'), ',') : '', 'unit' => $l->unit, 'price' => number_format((float) $l->unit_net, 2, ',', ''), 'from' => $l->period_from?->format('Y-m-d') ?? '', 'to' => $l->period_to?->format('Y-m-d') ?? '', 'detail' => (string) $l->detail, 'rate' => (int) $l->vat_rate, 'exempt' => $l->exemption]; }
   }
-  while (count($rows) < 4) { $rows[] = ['name' => '', 'qty' => '', 'unit' => 'C62', 'price' => '', 'rate' => 19, 'exempt' => '']; }
+  while (count($rows) < 3) { $rows[] = ['name' => '', 'qty' => '', 'persons' => '', 'unit' => 'C62', 'price' => '', 'from' => '', 'to' => '', 'detail' => '', 'rate' => 19, 'exempt' => '']; }
   $klein = $mode === 'klein';
 @endphp
 <style>
-  .iv-row{display:grid;grid-template-columns:2fr .7fr .9fr 1fr .8fr;gap:.5rem;align-items:end;padding:.7rem 0;border-top:1px solid #e5e8ec}
+  .iv-row{display:grid;grid-template-columns:.7fr 2fr .7fr .9fr 1fr .8fr;gap:.5rem;align-items:end;padding:.7rem 0;border-top:1px solid #e5e8ec}
   .iv-row .full{grid-column:1 / -1}
-  @@media (max-width:700px){.iv-row{grid-template-columns:1fr 1fr}.iv-row .name{grid-column:1 / -1}}
+  .iv-row .half{grid-column:span 3}
+  .iv-row .total{font-weight:600;text-align:right;padding:.55rem 0}
+  @@media (max-width:700px){.iv-row{grid-template-columns:1fr 1fr}.iv-row .name,.iv-row .half{grid-column:1 / -1}}
   .iv-two{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
   .iv-grid{display:grid;gap:.8rem}
 </style>
@@ -59,6 +61,8 @@
       <div><label for="b_name">Name oder Firma</label><input id="b_name" name="b_name" value="{{ $b('name') }}" style="{{ $box }}"></div>
       <div><label for="b_street">Straße und Hausnummer</label><input id="b_street" name="b_street" value="{{ $b('street') }}" style="{{ $box }}"></div>
       <div class="iv-two"><div><label for="b_zip">PLZ</label><input id="b_zip" name="b_zip" value="{{ $b('zip') }}" style="{{ $box }}"></div><div><label for="b_city">Ort</label><input id="b_city" name="b_city" value="{{ $b('city') }}" style="{{ $box }}"></div></div>
+      <div><label for="b_country">Land (leer = Deutschland)</label><input id="b_country" name="b_country" list="country-list" value="{{ $b('country') }}" maxlength="60" style="{{ $box }}"></div>
+      <datalist id="country-list">@foreach (array_keys(Berechnung::COUNTRIES) as $c)<option value="{{ $c }}">@endforeach</datalist>
       <div><label for="b_email">E-Mail-Adresse</label><input id="b_email" name="b_email" type="email" value="{{ $b('email') }}" style="{{ $box }}"></div>
       <div><label for="b_vat_id">Umsatzsteuer-ID (falls Unternehmen)</label><input id="b_vat_id" name="b_vat_id" value="{{ $b('vat_id') }}" style="{{ $box }}"></div>
     </div>
@@ -81,16 +85,20 @@
 
   <div class="sd-card">
     <h2 style="margin:0 0 .3rem">Positionen</h2>
-    <p class="sd-muted" style="margin:0 0 .4rem">Menge mal Einzelpreis (netto). Bei Steuersatz 0 % muss der Grund der Steuerbefreiung stehen.@if (! $klein) Hausverwaltung: meist 19 %. Beherbergung (Montage-Wohnung): 7 %.@endif</p>
+    <p class="sd-muted" style="margin:0 0 .4rem">Wie in der Rechnungsvorlage: Preis = Anzahl × Personen × Einzelpreis „a“ (netto). Personen leer lassen, wenn nicht nach Personen abgerechnet wird. Die Zusatzzeile (z. B. Anschrift der Unterkunft) steht in der Tabelle unter dem Zeitraum. Bei Steuersatz 0 % muss der Grund der Steuerbefreiung stehen.@if (! $klein) Hausverwaltung: meist 19 %. Beherbergung (Montage-Wohnung): 7 %.@endif</p>
     <div id="lines">
       @foreach ($rows as $i => $r)
         <div class="iv-row">
-          <div class="name"><label>Bezeichnung</label><input name="lines[{{ $i }}][name]" value="{{ $r['name'] }}" maxlength="300" style="{{ $box }}"></div>
-          <div><label>Menge</label><input name="lines[{{ $i }}][qty]" inputmode="decimal" value="{{ $r['qty'] }}" placeholder="1" style="{{ $box }}"></div>
+          <div><label>Anzahl</label><input name="lines[{{ $i }}][qty]" inputmode="decimal" value="{{ $r['qty'] }}" placeholder="1" style="{{ $box }}" data-calc></div>
+          <div class="name"><label>Bezeichnung</label><input name="lines[{{ $i }}][name]" value="{{ $r['name'] }}" maxlength="300" placeholder="z. B. Übernachtung" style="{{ $box }}"></div>
+          <div><label>Personen</label><input name="lines[{{ $i }}][persons]" inputmode="decimal" value="{{ $r['persons'] }}" placeholder="–" style="{{ $box }}" data-calc></div>
+          <div><label>a (Einzelpreis €)</label><input name="lines[{{ $i }}][price]" inputmode="decimal" value="{{ $r['price'] }}" style="{{ $box }}" data-calc></div>
           <div><label>Einheit</label><select name="lines[{{ $i }}][unit]" style="{{ $box }}">@foreach (Berechnung::UNITS as $k => $label)<option value="{{ $k }}" @selected($r['unit'] === $k)>{{ $label }}</option>@endforeach</select></div>
-          <div><label>Preis netto (€)</label><input name="lines[{{ $i }}][price]" inputmode="decimal" value="{{ $r['price'] }}" style="{{ $box }}"></div>
           <div><label>USt</label><select name="lines[{{ $i }}][rate]" style="{{ $box }}" @disabled($klein)>@foreach (Berechnung::RATES as $rt)<option value="{{ $rt }}" @selected((int) $r['rate'] === $rt)>{{ $rt }} %</option>@endforeach</select>@if ($klein)<input type="hidden" name="lines[{{ $i }}][rate]" value="0">@endif</div>
-          <div class="full"><label>Grund bei 0 % (Steuerbefreiung)</label><input name="lines[{{ $i }}][exempt]" list="exempt-list" value="{{ $r['exempt'] }}" maxlength="190" style="{{ $box }}"></div>
+          <div class="half"><label>Zeitraum von</label><input name="lines[{{ $i }}][from]" type="date" value="{{ $r['from'] }}" style="{{ $box }}"></div>
+          <div class="half"><label>Zeitraum bis</label><input name="lines[{{ $i }}][to]" type="date" value="{{ $r['to'] }}" style="{{ $box }}"></div>
+          <div class="half"><label>Zusatzzeile unter dem Zeitraum (freiwillig, z. B. Anschrift)</label><textarea name="lines[{{ $i }}][detail]" rows="2" maxlength="300" style="{{ $box }}">{{ $r['detail'] }}</textarea></div>
+          <div class="half"><label>Grund bei 0 % (Steuerbefreiung)</label><input name="lines[{{ $i }}][exempt]" list="exempt-list" value="{{ $r['exempt'] }}" maxlength="190" style="{{ $box }}"><div class="total" data-total></div></div>
         </div>
       @endforeach
     </div>
@@ -111,14 +119,26 @@
   var box=document.getElementById('lines'),n=box.children.length;
   document.getElementById('more').addEventListener('click',function(){
     var c=box.children[box.children.length-1].cloneNode(true);
-    c.querySelectorAll('input,select').forEach(function(el){
+    c.querySelectorAll('input,select,textarea').forEach(function(el){
       if(el.name){el.name=el.name.replace(/lines\[\d+\]/,'lines['+n+']');}
-      if(el.tagName==='INPUT'&&el.type!=='hidden'){el.value='';}
+      if((el.tagName==='INPUT'&&el.type!=='hidden')||el.tagName==='TEXTAREA'){el.value='';}
       if(el.tagName==='SELECT'&&el.name.indexOf('[unit]')>0){el.value='C62';}
       if(el.tagName==='SELECT'&&el.name.indexOf('[rate]')>0){el.value='{{ $klein ? 0 : 19 }}';}
     });
+    c.querySelector('[data-total]').textContent='';
     box.appendChild(c);n++;
   });
+  // Preis je Position gleich mitrechnen: Anzahl × Personen × a
+  function val(el){var v=(el&&el.value||'').trim().replace(/\./g,'').replace(',','.');return v===''?null:parseFloat(v);}
+  function calc(row){
+    var q=val(row.querySelector('[name$="[qty]"]')),p=val(row.querySelector('[name$="[persons]"]')),a=val(row.querySelector('[name$="[price]"]'));
+    var out=row.querySelector('[data-total]');if(!out){return;}
+    if(a===null||isNaN(a)){out.textContent='';return;}
+    var t=(q===null||isNaN(q)?1:q)*(p===null||isNaN(p)||p<=0?1:p)*a;
+    out.textContent='Preis: '+t.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+  }
+  box.addEventListener('input',function(e){if(e.target.hasAttribute('data-calc')){calc(e.target.closest('.iv-row'));}});
+  Array.prototype.forEach.call(box.children,calc);
 })();
 </script>
 @endsection

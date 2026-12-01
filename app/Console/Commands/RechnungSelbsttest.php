@@ -7,6 +7,7 @@ use App\Models\InvoiceLine;
 use App\Support\ERechnung\XRechnung;
 use App\Support\Rechnung\Berechnung;
 use App\Support\Rechnung\Pflicht;
+use App\Support\Rechnung\RechnungPdf;
 use App\Support\Rechnung\RechnungXml;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Route;
@@ -32,7 +33,21 @@ class RechnungSelbsttest extends Command
         $bad = new Invoice(['buyer' => ['name' => '', 'business' => true], 'delivery_from' => null]);
         $bad->setRelation('lines', collect([$mk('', '0', '1', 5), $mk('Frei', '1', '1', 0)]));
         $problems = implode(' | ', Pflicht::check($bad, $seller, '2026-11-02'));
+        // Vorlage RE013: 31 Übernachtungen × 4 Personen × 25,00 € = 3.100,00 €, 7 % = 217,00 €, gesamt 3.317,00 €
+        $vorlage = new Invoice(['number' => 'RE-2026-0002', 'type' => '380', 'buyer' => ['name' => 'UAB Headex', 'street' => 'Svitrigailos g. 11B', 'zip' => '03228', 'city' => 'Vilnius', 'country' => 'Litauen', 'email' => 'x@y.lt', 'vat_id' => 'LT100012345619', 'business' => true],
+            'seller' => $seller + ['brand' => 'Baris', 'brand_sub' => 'Immobilienverwaltung', 'bank_name' => 'Bank', 'intro' => 'Intro', 'thanks' => 'Danke'],
+            'issued_on' => '2026-07-01', 'due_on' => '2026-07-01', 'delivery_from' => '2026-07-01', 'delivery_to' => '2026-07-31']);
+        $uebernachtung = new InvoiceLine(['name' => 'Übernachtung', 'quantity' => '31', 'persons' => '4', 'unit' => 'DAY', 'unit_net' => '25.00', 'vat_rate' => 7,
+            'period_from' => '2026-07-01', 'period_to' => '2026-07-31', 'detail' => "Soltauer Str. 12\n29683 Bad Fallingbostel"]);
+        $vorlage->setRelation('lines', collect([$uebernachtung]));
+        $vSum = Berechnung::summary([['net' => $uebernachtung->netCents(), 'rate' => 7]]);
+        $vXml = RechnungXml::build($vorlage);
+        $vPdf = RechnungPdf::render($vorlage, $vSum);
+        $vSplit = RechnungPdf::split($vSum);
         $checks = [
+            'Vorlage: Anzahl × Personen × a' => $uebernachtung->netCents() === 310000 && $vSum['vat'] === 21700 && $vSum['gross'] === 331700 && $vSplit['sub'] === 310000 && $vSplit['extra'] === 0,
+            'Vorlage: E-Rechnung mit Personen und Ausland gültig' => XRechnung::schemaErrors($vXml) === [] && str_contains($vXml, 'unitCode="DAY">124<') && str_contains($vXml, '<cbc:IdentificationCode>LT<'),
+            'Vorlage: PDF' => str_starts_with($vPdf, '%PDF-') && strlen($vPdf) > 1500 && Berechnung::countryCode('Litauen') === 'LT' && Berechnung::validBuyerVatId('LT100012345619'),
             'Tabellen' => Schema::hasTable('invoices') && Schema::hasTable('invoice_lines'),
             'Steuer je Satz' => $sum['groups'][0]['vat'] === 4750 && $sum['groups'][1]['vat'] === 4459 && $sum['net'] === 90700 && $sum['gross'] === 99909,
             'Runden auf Cent' => Berechnung::lineNet(1, '1.005') === 101 && Berechnung::lineNet('2.5', '0.33') === 83,

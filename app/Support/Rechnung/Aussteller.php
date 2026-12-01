@@ -12,6 +12,15 @@ class Aussteller
         'inv_phone' => 'Telefon', 'inv_email' => 'E-Mail-Adresse', 'inv_vat_id' => 'Umsatzsteuer-ID', 'inv_tax_number' => 'Steuernummer',
         'inv_iban' => 'IBAN', 'inv_bic' => 'BIC', 'inv_holder' => 'Kontoinhaber', 'inv_due_days' => 'Zahlungsziel in Tagen',
         'inv_tax_mode' => 'Steuerart', 'inv_note' => 'Hinweistext auf jeder Rechnung',
+        'inv_brand' => 'Schriftzug oben (schwarzes Feld)', 'inv_brand_sub' => 'Schriftzug darunter (farbiges Feld)', 'inv_bank_name' => 'Name der Bank',
+        'inv_intro' => 'Einleitungssatz', 'inv_thanks' => 'Schlusssatz',
+    ];
+
+    /** Vorbelegung wie in der Rechnungsvorlage (Excel „Rechnungen Vorlage 2026“). */
+    public const DEFAULTS = [
+        'inv_brand' => 'Baris', 'inv_brand_sub' => 'Immobilienverwaltung',
+        'inv_intro' => 'Unsere Lieferungen/Leistungen stellen wir Ihnen wie folgt in Rechnung.',
+        'inv_thanks' => 'Vielen Dank für die gute Zusammenarbeit.',
     ];
 
     /** @return array<string, string> */
@@ -21,7 +30,7 @@ class Aussteller
             'inv_phone' => 'imprint_phone', 'inv_email' => 'imprint_email', 'inv_vat_id' => 'imprint_vat_id'];
         $out = [];
         foreach (array_keys(self::FIELDS) as $k) {
-            $default = isset($imprint[$k]) ? Settings::get($imprint[$k], '') : '';
+            $default = isset($imprint[$k]) ? Settings::get($imprint[$k], '') : (self::DEFAULTS[$k] ?? '');
             $out[$k] = trim((string) Settings::get($k, $default));
         }
         $out['inv_tax_mode'] = $out['inv_tax_mode'] === 'klein' ? 'klein' : 'regel';
@@ -40,7 +49,8 @@ class Aussteller
             'email' => $d['inv_email'], 'vat_id' => strtoupper(preg_replace('/\s+/', '', $d['inv_vat_id']) ?? ''), 'tax_number' => $d['inv_tax_number'],
             'iban' => strtoupper(preg_replace('/\s+/', '', $d['inv_iban']) ?? ''), 'bic' => strtoupper(preg_replace('/\s+/', '', $d['inv_bic']) ?? ''),
             'holder' => $d['inv_holder'] !== '' ? $d['inv_holder'] : $d['inv_name'], 'note' => $d['inv_note'], 'tax_mode' => $d['inv_tax_mode'],
-            'due_days' => (int) $d['inv_due_days'],
+            'due_days' => (int) $d['inv_due_days'], 'brand' => $d['inv_brand'], 'brand_sub' => $d['inv_brand_sub'], 'bank_name' => $d['inv_bank_name'],
+            'intro' => $d['inv_intro'], 'thanks' => $d['inv_thanks'],
         ];
     }
 

@@ -21,10 +21,39 @@ class Berechnung
 
     public const SMALL_BUSINESS = 'Kein Ausweis von Umsatzsteuer gemäß § 19 UStG (Kleinunternehmer)';
 
-    /** Nettobetrag einer Position in Cent: Menge mal Einzelpreis. */
-    public static function lineNet(float|string $quantity, float|string $unitNet): int
+    /** Länder für die Anschrift des Empfängers (Name => ISO-Code), für die E-Rechnung. */
+    public const COUNTRIES = [
+        'Deutschland' => 'DE', 'Belgien' => 'BE', 'Bulgarien' => 'BG', 'Dänemark' => 'DK', 'Estland' => 'EE', 'Finnland' => 'FI', 'Frankreich' => 'FR',
+        'Griechenland' => 'GR', 'Irland' => 'IE', 'Italien' => 'IT', 'Kroatien' => 'HR', 'Lettland' => 'LV', 'Litauen' => 'LT', 'Luxemburg' => 'LU',
+        'Malta' => 'MT', 'Niederlande' => 'NL', 'Österreich' => 'AT', 'Polen' => 'PL', 'Portugal' => 'PT', 'Rumänien' => 'RO', 'Schweden' => 'SE',
+        'Slowakei' => 'SK', 'Slowenien' => 'SI', 'Spanien' => 'ES', 'Tschechien' => 'CZ', 'Ungarn' => 'HU', 'Zypern' => 'CY', 'Schweiz' => 'CH',
+        'Vereinigtes Königreich' => 'GB', 'Norwegen' => 'NO', 'Türkei' => 'TR', 'Ukraine' => 'UA',
+    ];
+
+    /** ISO-Code zu einem Ländernamen; leer oder unbekannt = DE. */
+    public static function countryCode(?string $country): string
     {
-        $v = ((float) $quantity) * ((float) $unitNet) * 100;
+        $c = trim((string) $country);
+        if ($c === '') {
+            return 'DE';
+        }
+        if (preg_match('/^[A-Za-z]{2}$/', $c) === 1) {
+            return strtoupper($c);
+        }
+        foreach (self::COUNTRIES as $name => $code) {
+            if (mb_strtolower($name) === mb_strtolower($c)) {
+                return $code;
+            }
+        }
+
+        return 'DE';
+    }
+
+    /** Nettobetrag einer Position in Cent: Menge mal Personen mal Einzelpreis. */
+    public static function lineNet(float|string $quantity, float|string $unitNet, float|string $persons = 1): int
+    {
+        $p = (float) $persons > 0 ? (float) $persons : 1.0;
+        $v = ((float) $quantity) * $p * ((float) $unitNet) * 100;
 
         return (int) round($v + ($v >= 0 ? 1 : -1) * 1e-7); // 1,005 € soll 1,01 € ergeben, nicht 1,00 €
     }
@@ -82,5 +111,13 @@ class Berechnung
     public static function validVatId(string $id): bool
     {
         return preg_match('/^DE\d{9}$/', strtoupper(preg_replace('/\s+/', '', $id) ?? '')) === 1;
+    }
+
+    /** USt-IdNr. eines Empfängers: deutsch streng geprüft, aus anderen Ländern nur die Grundform (Ländercode und 2 bis 13 Zeichen). */
+    public static function validBuyerVatId(string $id): bool
+    {
+        $id = strtoupper(preg_replace('/\s+/', '', $id) ?? '');
+
+        return str_starts_with($id, 'DE') ? self::validVatId($id) : preg_match('/^(?:[A-Z]{2}|EL)[A-Z0-9]{2,13}$/', $id) === 1;
     }
 }

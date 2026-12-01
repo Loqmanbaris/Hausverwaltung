@@ -53,6 +53,12 @@ class Pflicht
             if ((float) $l->quantity <= 0) {
                 $e[] = 'Position '.$n.': Menge muss größer als null sein.';
             }
+            if ($l->persons !== null && (float) $l->persons < 0) {
+                $e[] = 'Position '.$n.': Personen dürfen nicht negativ sein.';
+            }
+            if ($l->period_from !== null && $l->period_to !== null && $l->period_to < $l->period_from) {
+                $e[] = 'Position '.$n.': Das Ende des Zeitraums liegt vor dem Beginn.';
+            }
             if (! in_array((int) round((float) $l->vat_rate), Berechnung::RATES, true) || abs((float) $l->vat_rate - round((float) $l->vat_rate)) > 0.001) {
                 $e[] = 'Position '.$n.': Steuersatz muss 19, 7 oder 0 Prozent sein.';
             }

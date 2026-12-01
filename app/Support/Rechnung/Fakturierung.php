@@ -10,7 +10,6 @@ use App\Models\User;
 use App\Support\Audit;
 use App\Support\ERechnung\XRechnung;
 use App\Support\Mail\MailService;
-use App\Support\Pdf\HtmlPdf;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -48,6 +47,15 @@ class Fakturierung
 
         return DB::transaction(function () use ($inv, $d, $user) {
             $mode = Aussteller::data()['inv_tax_mode'];
+            // Leistungszeitraum aus den Zeiträumen der Positionen, wenn er oben nicht eingetragen ist
+            if (empty($d['delivery_from'])) {
+                $from = collect($d['lines'])->pluck('period_from')->filter()->min();
+                $to = collect($d['lines'])->map(fn ($l) => ($l['period_to'] ?? null) ?: ($l['period_from'] ?? null))->filter()->max();
+                if ($from !== null) {
+                    $d['delivery_from'] = $from;
+                    $d['delivery_to'] = empty($d['delivery_to']) && $to !== $from ? $to : ($d['delivery_to'] ?? null);
+                }
+            }
             $attrs = [
                 'recipient_kind' => $d['recipient_kind'], 'tenant_id' => $d['tenant_id'] ?? null, 'owner_id' => $d['owner_id'] ?? null, 'buyer' => $d['buyer'],
                 'tax_mode' => $mode, 'issued_on' => $d['issued_on'] ?? null, 'due_on' => $d['due_on'] ?? null, 'delivery_from' => $d['delivery_from'] ?? null,
@@ -61,7 +69,8 @@ class Fakturierung
             }
             foreach (array_values($d['lines']) as $i => $l) {
                 $inv->lines()->create([
-                    'pos' => $i + 1, 'name' => $l['name'], 'quantity' => $l['quantity'], 'unit' => $l['unit'], 'unit_net' => $l['unit_net'],
+                    'pos' => $i + 1, 'name' => $l['name'], 'quantity' => $l['quantity'], 'persons' => $l['persons'] ?? null, 'unit' => $l['unit'], 'unit_net' => $l['unit_net'],
+                    'period_from' => $l['period_from'] ?? null, 'period_to' => $l['period_to'] ?? null, 'detail' => $l['detail'] ?? null,
                     'vat_rate' => $mode === 'klein' ? 0 : $l['vat_rate'], 'exemption' => $mode === 'klein' ? Berechnung::SMALL_BUSINESS : ((float) $l['vat_rate'] <= 0 ? $l['exemption'] : null),
                 ]);
             }
@@ -76,7 +85,7 @@ class Fakturierung
     {
         $lines = [];
         foreach ($inv->lines()->get() as $l) {
-            $lines[] = ['net' => Berechnung::lineNet((float) $l->quantity, (float) $l->unit_net), 'rate' => (float) $l->vat_rate, 'exemption' => $l->exemption];
+            $lines[] = ['net' => $l->netCents(), 'rate' => (float) $l->vat_rate, 'exemption' => $l->exemption];
         }
 
         return Berechnung::summary($lines);
@@ -162,7 +171,7 @@ class Fakturierung
                 'net' => $orig->net, 'vat' => $orig->vat, 'gross' => $orig->gross, 'finalized_at' => now(), 'created_by' => $user->id,
             ]);
             foreach ($orig->lines()->get() as $l) {
-                $c->lines()->create($l->only(['pos', 'name', 'quantity', 'unit', 'unit_net', 'vat_rate', 'exemption']));
+                $c->lines()->create($l->only(['pos', 'name', 'quantity', 'persons', 'unit', 'unit_net', 'period_from', 'period_to', 'detail', 'vat_rate', 'exemption']));
             }
             $c->update(['number' => self::nextNumber('381', (int) substr($issued, 0, 4))]);
             self::attachXml($c->refresh());
@@ -187,14 +196,13 @@ class Fakturierung
 
     public static function fileName(Invoice $inv, string $ext): string
     {
-        return $inv->kindLabel().'-'.preg_replace('/[^A-Za-z0-9._-]/', '-', (string) $inv->number).'.'.$ext;
+        return $inv->kindLabel().'-'.preg_replace('/[^A-Za-z0-9._-]/', '-', (string) ($inv->number ?? 'Entwurf-'.$inv->id)).'.'.$ext;
     }
 
+    /** PDF im Aussehen der Rechnungsvorlage (RechnungPdf). Entwürfe sind als Entwurf gekennzeichnet. */
     public static function pdf(Invoice $inv): string
     {
-        $html = view('invoices.print', ['inv' => $inv->loadMissing('lines'), 'sum' => self::totals($inv)])->render();
-
-        return HtmlPdf::render($html, $inv->kindLabel().' '.$inv->number);
+        return RechnungPdf::render($inv->loadMissing('lines'), self::totals($inv));
     }
 
     /** Rechnung per E-Mail mit PDF (und bei Unternehmen der XRechnung) senden. Gibt einen Fehlertext zurück oder null. */
