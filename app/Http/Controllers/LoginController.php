@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Support\Audit;
+use App\Support\ZweiFaktor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -86,6 +87,16 @@ class LoginController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+
+        // Zwei-Faktor abgeschaltet: Passwort genügt
+        if (! ZweiFaktor::pflicht()) {
+            $request->session()->put('two_factor_passed', true);
+            $user->forceFill(['last_login_at' => now()])->save();
+            Audit::log('login.success', 'Angemeldet (ohne zweiten Faktor, abgeschaltet)', $user);
+
+            return redirect()->route('tag.index'); // Startseite nach der Anmeldung: Mein Tag
+        }
+
         $request->session()->put('two_factor_passed', false);
 
         Audit::log('login.password_ok', 'Passwort korrekt, zweiter Faktor steht noch aus', actor: $user);

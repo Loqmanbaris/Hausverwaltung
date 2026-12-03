@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Support\Audit;
+use App\Support\ZweiFaktor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -97,6 +98,25 @@ class UserController extends Controller
         return back()->with('status', $user->is_active
             ? $user->name.' ist wieder freigeschaltet.'
             : $user->name.' wurde gesperrt und sofort abgemeldet.');
+    }
+
+    /** Zwei-Faktor für alle ein- oder ausschalten (Standard seit 03.12.2026: aus). */
+    public function toggleTwoFactorRequired(): RedirectResponse
+    {
+        $an = ! ZweiFaktor::pflicht();
+        ZweiFaktor::setzen($an);
+
+        Audit::log(
+            $an ? 'two_factor.required_on' : 'two_factor.required_off',
+            $an ? 'Zwei-Faktor für alle Benutzer eingeschaltet' : 'Zwei-Faktor für alle Benutzer abgeschaltet',
+            null,
+            ['zwei_faktor_pflicht' => $an ? 'aus' : 'an'],
+            ['zwei_faktor_pflicht' => $an ? 'an' : 'aus']
+        );
+
+        return back()->with('status', $an
+            ? 'Zwei-Faktor ist eingeschaltet. Ab der nächsten Anmeldung wird der Code aus der App verlangt (wer noch keine App hat, richtet sie dann ein).'
+            : 'Zwei-Faktor ist abgeschaltet. Die Anmeldung braucht nur noch E-Mail und Passwort.');
     }
 
     public function resetTwoFactor(Request $request, User $user): RedirectResponse

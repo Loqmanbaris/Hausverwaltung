@@ -182,6 +182,15 @@ class StatusController extends Controller
 
     private function twoFactorCheck(): array
     {
+        if (! \App\Support\ZweiFaktor::pflicht()) {
+            return [
+                'label' => 'Zwei-Faktor bei allen Benutzern',
+                'state' => 'off',
+                'value' => 'Abgeschaltet, Anmeldung nur mit Passwort',
+                'hint' => 'Wieder einschalten unter „Benutzer“ → „Zwei-Faktor verlangen“.',
+            ];
+        }
+
         $names = User::query()
             ->where('is_active', true)
             ->whereNull('two_factor_confirmed_at')

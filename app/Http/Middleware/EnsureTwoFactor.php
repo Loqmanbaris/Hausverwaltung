@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\ZweiFaktor;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -9,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Lässt nur Benutzer durch, die aktiv sind, den zweiten Faktor bestanden haben
- * und (falls verlangt) ihr vorläufiges Passwort geändert haben.
+ * (nur wenn Zwei-Faktor eingeschaltet ist, siehe ZweiFaktor) und (falls verlangt) ihr vorläufiges Passwort geändert haben.
  */
 class EnsureTwoFactor
 {
@@ -31,7 +32,7 @@ class EnsureTwoFactor
             ]);
         }
 
-        if (! $request->session()->get('two_factor_passed')) {
+        if (ZweiFaktor::pflicht() && ! $request->session()->get('two_factor_passed')) {
             return redirect()->route(
                 $user->hasTwoFactorEnabled() ? 'two-factor.challenge' : 'two-factor.setup'
             );

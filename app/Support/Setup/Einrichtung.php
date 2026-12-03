@@ -60,7 +60,9 @@ class Einrichtung
         $lastPkg = Schema::hasTable('system_updates') ? DB::table('system_updates')->where('status', 'installiert')->orderByDesc('id')->value('title') : null;
         $out[] = self::item('System', 'Updates eingespielt', $installed > 0, 'Noch kein Update über die Updates-Seite eingespielt.', 'Zuletzt: '.($lastPkg ?: '–').'.', 'updates.index', 'Updates');
         $noTwo = User::query()->where('is_active', true)->whereNull('two_factor_confirmed_at')->pluck('name')->all();
-        $out[] = self::item('System', 'Zwei-Faktor bei allen Benutzern', $noTwo === [], 'Noch nicht eingerichtet bei: '.implode(', ', $noTwo).'. Wird beim nächsten Login verlangt.', 'Alle aktiven Benutzer sind geschützt.', 'users.index', 'Benutzer');
+        $out[] = \App\Support\ZweiFaktor::pflicht()
+            ? self::item('System', 'Zwei-Faktor bei allen Benutzern', $noTwo === [], 'Noch nicht eingerichtet bei: '.implode(', ', $noTwo).'. Wird beim nächsten Login verlangt.', 'Alle aktiven Benutzer sind geschützt.', 'users.index', 'Benutzer')
+            : self::item('System', 'Zwei-Faktor abgeschaltet', true, '', 'Anmeldung nur mit Passwort. Wieder einschalten unter „Benutzer“.', 'users.index', 'Benutzer');
         $key = Settings::get('backup_public_key') !== null;
         $out[] = self::item('System', 'Sicherungsschlüssel hinterlegt', $key, 'Ohne Schlüssel gibt es keine Sicherung.', 'Schlüssel ist hinterlegt.', 'backups.index', 'Sicherungen');
         $lastBackup = null;

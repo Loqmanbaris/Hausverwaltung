@@ -2,6 +2,12 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Zwei-Faktor abgeschaltet
+1. Anmeldung bei allen Benutzern nur noch mit E-Mail und Passwort. Keine Code-Abfrage und keine Einrichtung der Authenticator-App mehr, auch nicht bei Benutzern, die sie schon eingerichtet haben.
+2. Neuer Schalter unter „Benutzer“: „Zwei-Faktor verlangen“ schaltet die Abfrage für alle wieder ein (und „Zwei-Faktor abschalten“ wieder aus). Eingerichtete Apps bleiben gespeichert und gelten nach dem Einschalten sofort wieder. Jede Umstellung steht im Protokoll.
+3. Statusseite und Einrichtung zeigen „Zwei-Faktor abgeschaltet“ statt einer Warnung.
+Keine Migration. Selbsttest: zweifaktor:selbsttest
+
 ## Umsätze: Ansicht wie in Buchhaltungsprogrammen
 1. Neuer erster Reiter „Alle Umsätze“ (Menü „Umsätze“ führt dorthin): oben „Vorschläge prüfen“, „Umsätze zuordnen“ und „Alle Umsätze“ mit Zählern.
 2. Filterzeile: Bankkonto, Zeitraum (Jahr mit Pfeilen, ganzes Jahr, Quartal Q1–Q4, Monat), Umsatztyp (positive, negative, zugeordnete, teilzugeordnete, ausgeblendete Umsätze), Suche nach Name, Zweck oder Betrag.
