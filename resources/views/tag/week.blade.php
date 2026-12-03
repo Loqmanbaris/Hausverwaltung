@@ -14,7 +14,7 @@
       ['n' => $rentOpen, 'label' => 'Mieten offen'.($o['rent'] ? ' ('.Woche::money($o['rent']['open_sum']).')' : ''), 'href' => route('rent.month'), 'c' => 'var(--brand)'],
       ['n' => $o['bank_open'], 'label' => 'Kontoumsätze zuordnen', 'href' => route('bank.transactions'), 'c' => '#db2777'],
       ['n' => $o['orders_open'], 'label' => 'offene Aufträge', 'href' => route('workorders.index'), 'c' => '#0f766e'],
-      ['n' => $o['mail_unread'], 'label' => 'ungelesene E-Mails', 'href' => route('inbox.index'), 'c' => '#2563eb'],
+      ['n' => $o['mail_unread'], 'label' => 'ungelesene E-Mails', 'href' => route('inbox.index'), 'c' => 'var(--primary)'],
   ], fn ($x) => $x['n'] > 0));
 @endphp
 <style>

@@ -178,6 +178,8 @@ html[data-theme-pref=light] .pm-theme [data-t=light],html[data-theme-pref=dark] 
       @endif
       @yield('content')
     </main>
+    {{-- Gestaltung „Portal-Stil, aufgeräumt“ nach den Seiten-Stilen laden, damit sie überall gilt --}}
+    @include('partials.design')
   </div>
 </div>
 <script>
