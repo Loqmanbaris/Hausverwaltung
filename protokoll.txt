@@ -1,26 +1,29 @@
-Ergebnis: OK (03.12.2026 15:07)
+Ergebnis: OK (03.12.2026 15:12)
 Server:  /var/www/hausverwaltung
 Zweig:   main
-Ziel:    c68e041 „Zu viele Anfragen“ (429) freundlich abfangen, Abruf-Knopf nur einmal
+Ziel:    a249959 Merge pull request #25 from Loqmanbaris/claude/project-thread-pus8wc
 
-=================== 03.12.2026 15:07:02 ===================
+=================== 03.12.2026 15:12:03 ===================
 Zweig: main
 Hole Stand von GitHub ...
 Warning: Identity file /home/hausverwaltung/.ssh/github_hausverwaltung not accessible: No such file or directory.
 
 Neu auf GitHub:
-  - „Zu viele Anfragen“ (429) freundlich abfangen, Abruf-Knopf nur einmal
-  - Merge pull request #24 from Loqmanbaris/claude/project-thread-d8cl4v
-  - Umsätze: Ansicht „Alle Umsätze“ mit Zuordnung am Umsatz
+  - Merge pull request #25 from Loqmanbaris/claude/project-thread-pus8wc
+  - E-Mail: „Sortiert“ wie im Portal (Dringend, Diese Woche, Warte auf Antwort …)
+  - Merge remote-tracking branch 'origin/main' into claude/project-thread-pus8wc
+  - Zwei-Faktor für alle Benutzer abschalten, Schalter zum Wiedereinschalten
 
 Sicherung der Datenbank ...
-Sicherung erstellt: sicherung-2026-12-03-1507.bkp (53,1 MB, 94 Tabellen, 1945 Zeilen)
+Sicherung erstellt: sicherung-2026-12-03-1512.bkp (53,1 MB, 94 Tabellen, 1946 Zeilen)
 
 Wartungsmodus an ...
 Code übernehmen ...
 Datenbank umstellen ...
 
-   INFO  Nothing to migrate.  
+   INFO  Running migrations.  
+
+  2026_12_03_000002_add_triage_to_received_emails ............... 32.29ms DONE
 
 
 Selbsttests ...
@@ -69,5 +72,6 @@ Selbsttests ...
   OK      webseite:selbsttest
   OK      zahlung:selbsttest
   OK      zinsen:selbsttest
+  OK      zweifaktor:selbsttest
 
-FERTIG: Neuer Stand c68e041 – „Zu viele Anfragen“ (429) freundlich abfangen, Abruf-Knopf nur einmal ist online.
+FERTIG: Neuer Stand a249959 – Merge pull request #25 from Loqmanbaris/claude/project-thread-pus8wc ist online.
