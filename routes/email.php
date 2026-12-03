@@ -24,6 +24,7 @@ Route::middleware([SecurityHeaders::class, 'auth', EnsureTwoFactor::class])->gro
     Route::get('/posteingang/{id}/anhang/{n}', [InboxController::class, 'attachment'])->whereNumber(['id', 'n'])->name('inbox.attachment');
     Route::post('/posteingang/{id}/archiv', [InboxController::class, 'archive'])->whereNumber('id')->name('inbox.archive');
     Route::post('/posteingang/{id}/loeschen', [InboxController::class, 'trash'])->whereNumber('id')->name('inbox.trash');
+    Route::post('/posteingang/{id}/gruppe', [InboxController::class, 'triage'])->whereNumber('id')->name('inbox.triage');
     Route::post('/posteingang/{id}/kennzeichnen', [InboxController::class, 'flag'])->whereNumber('id')->name('inbox.flag');
     Route::delete('/posteingang/{id}', [InboxController::class, 'destroy'])->whereNumber('id')->name('inbox.destroy');
     Route::post('/posteingang/{id}/ungelesen', [InboxController::class, 'unread'])->whereNumber('id')->name('inbox.unread');

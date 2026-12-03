@@ -48,6 +48,10 @@ class PosteingangSelbsttest extends Command
             'Wie Outlook: Kennzeichnen und Gelöschte Elemente' => Schema::hasColumn('received_emails', 'flagged_at') && Schema::hasColumn('received_emails', 'trashed_at')
                 && Route::has('inbox.flag') && Route::has('inbox.trash') && (new \App\Models\ReceivedEmail(['trashed_at' => now()]))->folderKey() === 'papierkorb',
             'Wie Outlook: Empfänger-Vorschläge' => class_exists(\App\Support\Mail\MailContacts::class),
+            'Sortiert (Dringend, Diese Woche …)' => Schema::hasColumn('received_emails', 'triage') && Route::has('inbox.triage')
+                && \App\Support\Mail\MailTriage::classify(new \App\Models\ReceivedEmail(['subject' => 'Mahnung Wasserschaden', 'from_address' => 'a@b.de'])) === 'dringend'
+                && \App\Support\Mail\MailTriage::classify(new \App\Models\ReceivedEmail(['subject' => 'Unser Newsletter', 'from_address' => 'noreply@shop.de'])) === 'spaeter'
+                && \App\Support\Mail\MailTriage::classify(new \App\Models\ReceivedEmail(['subject' => 'Rechnung 123', 'from_address' => 'a@b.de', 'attachments' => [['name' => 'Rechnung.pdf']]])) === 'pruefen',
             'KI Text verbessern' => Route::has('ai.improve') && view()->exists('partials.ki-text') && isset(\App\Support\Ai\TextImprover::MODES['korrigieren']),
             'Abruf-Befehl' => array_key_exists('mail:abrufen', \Illuminate\Support\Facades\Artisan::all()),
         ];

@@ -2,11 +2,14 @@
 @php
   use App\Support\Mail\MailView as MV;
   use App\Http\Controllers\InboxController as IC;
+  use App\Support\Mail\MailTriage as MT;
   $right = $open || $sent || $compose;   // am Handy: Lesebereich statt Liste
-  $back = route('inbox.index', array_filter(['ordner' => $folder, 'q' => $q, 'seite' => $page > 1 ? $page : null]));
+  $back = route('inbox.index', array_filter(['ordner' => $folder, 'gruppe' => $group ?: null, 'q' => $q, 'seite' => $page > 1 ? $page : null]));
   // Versteckte Felder für Kennzeichnen/Löschen: danach zurück in dieselbe Liste
-  $keep = '<input type="hidden" name="ordner" value="'.e($folder).'"><input type="hidden" name="q" value="'.e($q).'"><input type="hidden" name="seite" value="'.$page.'"><input type="hidden" name="offen" value="'.($open?->id ?? '').'">';
-  $title = $compose ? 'Neue E-Mail' : ($open ? $open->subject : ($sent ? $sent->subject : IC::FOLDERS[$folder]));
+  $keep = '<input type="hidden" name="ordner" value="'.e($folder).'"><input type="hidden" name="q" value="'.e($q).'"><input type="hidden" name="gruppe" value="'.e($group).'"><input type="hidden" name="seite" value="'.$page.'"><input type="hidden" name="offen" value="'.($open?->id ?? '').'">';
+  $folderName = $group !== '' ? MT::GROUPS[$group][0] : IC::FOLDERS[$folder];
+  $isHere = fn ($k) => $k === $folder && $group === '';
+  $title = $compose ? 'Neue E-Mail' : ($open ? $open->subject : ($sent ? $sent->subject : $folderName));
 @endphp
 @section('title', $title)
 @section('main_class', 'wide')
@@ -154,6 +157,12 @@ html[data-theme=dark] .pf-zeile.markiert .pf-eintrag:not(.aktiv){background:#3a3
 .pf-mini.weg:hover{color:var(--danger)}
 @media (hover:hover){.pf-mini{opacity:0}.pf-zeile:hover .pf-mini,.pf-mini:focus-visible,.pf-mini.an{opacity:1}}
 .pf-zeile .pf-vorschau{padding-right:64px}
+/* Ordner und „Sortiert“ wie im Portal */
+.pf-abschnitt{font-size:12.5px;font-weight:600;color:var(--muted);padding:10px 10px 2px}
+.pf-punkt{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none;margin:0 3px}
+.pf-pillen .pf-punkt{width:8px;height:8px;margin:0 5px 1px 0}
+.pf-gruppenwahl{display:flex!important;align-items:center;gap:2px;margin:0 4px}
+.pf-gruppenwahl select{border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit;font-size:13.5px;padding:5px 6px}
 /* Empfänger-Vorschläge wie Outlook */
 .pf-feld{position:relative}
 .pf-vorschlaege{position:absolute;left:48px;right:14px;top:100%;z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:4px;max-height:340px;overflow:auto}
@@ -176,9 +185,16 @@ html[data-theme=dark] .pf-zeile.markiert .pf-eintrag:not(.aktiv){background:#3a3
   <aside class="pf-ordnerspalte" aria-label="Ordner">
     <a class="pf-neu" href="{{ route('inbox.index', ['schreiben' => 1]) }}">{!! MV::icon('pen') !!}Neue E-Mail</a>
     <div class="pf-konto">{{ $account ?: 'Postfach' }}</div>
+    <div class="pf-abschnitt">Ordner</div>
     <nav class="pf-ordnerliste">
       @foreach (IC::FOLDERS as $k => $n)
-        <a href="{{ route('inbox.index', ['ordner' => $k]) }}" @if ($k === $folder) aria-current="page" @endif>{!! MV::icon(IC::FOLDER_ICONS[$k]) !!}<span>{{ $n }}</span>@if ($k === 'eingang' && $unread)<b>{{ $unread }}</b>@endif</a>
+        <a href="{{ route('inbox.index', ['ordner' => $k]) }}" @if ($isHere($k)) aria-current="page" @endif>{!! MV::icon(IC::FOLDER_ICONS[$k]) !!}<span>{{ $n }}</span>@if ($k === 'eingang' && $unread)<b>{{ $unread }}</b>@elseif ($k === 'markiert' && ($counts['markiert'] ?? 0))<b>{{ $counts['markiert'] }}</b>@endif</a>
+      @endforeach
+    </nav>
+    <div class="pf-abschnitt">Sortiert</div>
+    <nav class="pf-ordnerliste">
+      @foreach (MT::GROUPS as $k => [$n, $c])
+        <a href="{{ route('inbox.index', ['ordner' => 'eingang', 'gruppe' => $k]) }}" @if ($group === $k) aria-current="page" @endif><i class="pf-punkt" style="background:{{ $c }}"></i><span>{{ $n }}</span>@if ($counts[$k] ?? 0)<b>{{ $counts[$k] }}</b>@endif</a>
       @endforeach
     </nav>
     <div class="pf-unten">
@@ -191,21 +207,23 @@ html[data-theme=dark] .pf-zeile.markiert .pf-eintrag:not(.aktiv){background:#3a3
   </aside>
 
   {{-- Liste --}}
-  <section class="pf-listespalte" aria-label="{{ IC::FOLDERS[$folder] }}">
+  <section class="pf-listespalte" aria-label="{{ $folderName }}">
     <div class="pf-listenkopf">
       <div class="pf-ordnerpillen">
-        <span class="pf-pillen">@foreach (IC::FOLDERS as $k => $n)<a href="{{ route('inbox.index', ['ordner' => $k]) }}" @if ($k === $folder) aria-current="page" @endif>{{ $n }}@if ($k === 'eingang' && $unread) <b>{{ $unread }}</b>@endif</a>@endforeach</span>
+        <span class="pf-pillen">@foreach (IC::FOLDERS as $k => $n)<a href="{{ route('inbox.index', ['ordner' => $k]) }}" @if ($isHere($k)) aria-current="page" @endif>{{ $n }}@if ($k === 'eingang' && $unread) <b>{{ $unread }}</b>@elseif ($k === 'markiert' && ($counts['markiert'] ?? 0)) <b>{{ $counts['markiert'] }}</b>@endif</a>@endforeach
+          @foreach (MT::GROUPS as $k => [$n, $c])<a href="{{ route('inbox.index', ['ordner' => 'eingang', 'gruppe' => $k]) }}" @if ($group === $k) aria-current="page" @endif><i class="pf-punkt" style="background:{{ $c }}"></i>{{ $n }}@if ($counts[$k] ?? 0) <b>{{ $counts[$k] }}</b>@endif</a>@endforeach</span>
         <a class="pf-klein" href="{{ route('inbox.index', ['schreiben' => 1]) }}" title="Neue E-Mail" aria-label="Neue E-Mail">{!! MV::icon('pen') !!}</a>
       </div>
       <div class="pf-suchzeile">
       <form class="pf-suche" method="GET" action="{{ route('inbox.index') }}" role="search">
         <input type="hidden" name="ordner" value="{{ $folder }}">
-        {!! MV::icon('search') !!}<input name="q" type="search" value="{{ $q }}" placeholder="In „{{ IC::FOLDERS[$folder] }}“ suchen" aria-label="E-Mails suchen">
-        @if ($q !== '')<a href="{{ route('inbox.index', ['ordner' => $folder]) }}" title="Suche aufheben" aria-label="Suche aufheben">{!! MV::icon('x') !!}</a>@endif
+        @if ($group !== '')<input type="hidden" name="gruppe" value="{{ $group }}">@endif
+        {!! MV::icon('search') !!}<input name="q" type="search" value="{{ $q }}" placeholder="In „{{ $folderName }}“ suchen" aria-label="E-Mails suchen">
+        @if ($q !== '')<a href="{{ route('inbox.index', array_filter(['ordner' => $folder, 'gruppe' => $group ?: null])) }}" title="Suche aufheben" aria-label="Suche aufheben">{!! MV::icon('x') !!}</a>@endif
       </form>
       @if ($receive)<form method="POST" action="{{ route('inbox.fetch') }}" class="pf-abruf">@csrf<button class="pf-klein sec" type="submit" title="Jetzt abrufen" aria-label="Jetzt abrufen">{!! MV::icon('refresh') !!}</button></form>@endif
       </div>
-      <h2 class="pf-ordnertitel">{{ $q !== '' ? 'Suchergebnisse' : IC::FOLDERS[$folder] }}</h2>
+      <h2 class="pf-ordnertitel">{{ $q !== '' ? 'Suchergebnisse' : $folderName }}</h2>
     </div>
     <div class="pf-liste">
       @if (! $receive && $folder !== 'gesendet')
@@ -235,7 +253,7 @@ html[data-theme=dark] .pf-zeile.markiert .pf-eintrag:not(.aktiv){background:#3a3
         @else
           @php($files = array_values(array_filter($m->attachments ?? [], fn ($a) => empty($a['inline']))))
           <div class="pf-zeile{{ $m->flagged_at ? ' markiert' : '' }}">
-          <a class="pf-eintrag{{ $m->read_at ? '' : ' neu' }}{{ $active ? ' aktiv' : '' }}" href="{{ route('inbox.index', array_filter(['ordner' => $folder, 'id' => $m->id, 'q' => $q, 'seite' => $page > 1 ? $page : null])) }}" @if ($active) aria-current="true" @endif>
+          <a class="pf-eintrag{{ $m->read_at ? '' : ' neu' }}{{ $active ? ' aktiv' : '' }}" href="{{ route('inbox.index', array_filter(['ordner' => $folder, 'gruppe' => $group ?: null, 'id' => $m->id, 'q' => $q, 'seite' => $page > 1 ? $page : null])) }}" @if ($active) aria-current="true" @endif>
             {!! MV::avatar((string) $m->from_name, $m->from_address) !!}
             <span class="pf-z1"><span class="pf-wer">{{ $m->senderLabel() }}</span><span class="pf-zeit">{{ MV::shortTime($when) }}</span></span>
             <span class="pf-z2"><span class="pf-betr">{{ $m->subject }}</span><span class="pf-zeichen">@if ($m->tenant_id)<span class="pf-marke">Mieter</span>@elseif ($m->vendor_id)<span class="pf-marke">Lieferant</span>@endif @if ($m->replied_at)<span title="Beantwortet">{!! MV::icon('reply') !!}</span>@endif @if ($files)<span title="Mit Anhang">{!! MV::icon('clip') !!}</span>@endif</span></span>
@@ -250,9 +268,9 @@ html[data-theme=dark] .pf-zeile.markiert .pf-eintrag:not(.aktiv){background:#3a3
       @endforeach
       @if ($pages > 1)
         <div class="pf-blaettern">
-          @if ($page > 1)<a href="{{ route('inbox.index', array_filter(['ordner' => $folder, 'q' => $q, 'seite' => $page - 1])) }}">‹ Neuer</a>@else<span></span>@endif
+          @if ($page > 1)<a href="{{ route('inbox.index', array_filter(['ordner' => $folder, 'gruppe' => $group ?: null, 'q' => $q, 'seite' => $page - 1])) }}">‹ Neuer</a>@else<span></span>@endif
           <span>Seite {{ $page }} von {{ $pages }}</span>
-          @if ($page < $pages)<a href="{{ route('inbox.index', array_filter(['ordner' => $folder, 'q' => $q, 'seite' => $page + 1])) }}">Älter ›</a>@else<span></span>@endif
+          @if ($page < $pages)<a href="{{ route('inbox.index', array_filter(['ordner' => $folder, 'gruppe' => $group ?: null, 'q' => $q, 'seite' => $page + 1])) }}">Älter ›</a>@else<span></span>@endif
         </div>
       @endif
     </div>
@@ -296,6 +314,17 @@ html[data-theme=dark] .pf-zeile.markiert .pf-eintrag:not(.aktiv){background:#3a3
       <a class="pf-knopf" href="{{ route('inbox.index', ['schreiben' => 1, 'wie' => 'allen'] + $here) }}">{!! MV::icon('replyall') !!}<span>Allen antworten</span></a>
       <a class="pf-knopf" href="{{ route('inbox.index', ['schreiben' => 1, 'wie' => 'weiter'] + $here) }}">{!! MV::icon('forward') !!}<span>Weiterleiten</span></a>
       <span class="pf-platz"></span>
+      @unless ($open->trashed_at || $open->archived)
+        <form method="POST" action="{{ route('inbox.triage', $open->id) }}" class="pf-gruppenwahl">@csrf{!! $keep !!}
+          @php($og = $open->replied_at ? 'wartet' : ($open->triage ?: 'woche'))
+          <i class="pf-punkt" style="background:{{ MT::GROUPS[$og][1] ?? '#999' }}"></i>
+          <select name="gruppe" onchange="this.form.submit()" title="Sortiert: Gruppe ändern" aria-label="Gruppe">
+            @foreach (MT::GROUPS as $k => [$n])
+              @if ($k !== 'wartet' || $og === 'wartet')<option value="{{ $k }}" @selected($k === $og) @disabled($k === 'wartet')>{{ $n }}</option>@endif
+            @endforeach
+          </select>
+        </form>
+      @endunless
       <form method="POST" action="{{ route('inbox.unread', $open->id) }}">@csrf<button class="pf-knopf pf-kurz" type="submit" title="Als ungelesen markieren">{!! MV::icon('mail') !!}<span>Ungelesen</span></button></form>
       <form method="POST" action="{{ route('inbox.archive', $open->id) }}">@csrf{!! $keep !!}<button class="pf-knopf pf-kurz" type="submit" title="{{ $open->archived ? 'Zurück in den Posteingang' : 'Archivieren' }}">{!! MV::icon($open->archived ? 'inbox' : 'archive') !!}<span>{{ $open->archived ? 'Posteingang' : 'Archivieren' }}</span></button></form>
       @if ($open->trashed_at)

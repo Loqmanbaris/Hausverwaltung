@@ -10,6 +10,13 @@ Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 5. Die bisherigen Reiter „Eingänge zuordnen“ und „Ausgaben zuordnen“ bleiben.
 Selbsttest: zahlung:selbsttest
 
+## E-Mail: Ordner und „Sortiert“ wie im Portal
+1. Ordnerspalte mit Abschnitten „Ordner“ (Posteingang, Gekennzeichnet mit Zahl, Gesendet, Archiv, Gelöschte Elemente) und „Sortiert“: Dringend, Diese Woche, Warte auf Antwort, Später lesen, Prüfen und ablegen – mit farbigem Punkt und Anzahl.
+2. Einordnung ohne KI nach Betreff, Text, Absender und Anhängen (z. B. Mahnung, Wasserschaden → Dringend; Rechnung mit Anhang → Prüfen und ablegen; Newsletter/noreply → Später lesen). Beantwortete E-Mails stehen unter „Warte auf Antwort“.
+3. In der geöffneten E-Mail lässt sich die Gruppe von Hand ändern; sie bleibt dann so.
+4. Der Posteingang zeigt wie im Portal keine gekennzeichneten E-Mails (die stehen unter „Gekennzeichnet“).
+Migration 2026_12_03_000002_add_triage_to_received_emails (ordnet vorhandene E-Mails gleich ein).
+
 ## E-Mail wie Outlook (wie im Telemaster-Portal)
 1. Empfänger-Vorschläge: Beim Tippen in „An“ und „Cc“ erscheinen passende Kontakte mit Bild, Name und Adresse (Mieter, Eigentümer, Lieferanten, Benutzer, bisherige Absender und Empfänger). Pfeiltasten wählen, Enter/Tab übernimmt, Esc schließt.
 2. Löschen ohne Rückfrage: Papierkorb in der Liste (beim Darüberfahren) und im Lesebereich. Die E-Mail landet im neuen Ordner „Gelöschte Elemente“; dort „Wiederherstellen“ oder „Endgültig löschen“.

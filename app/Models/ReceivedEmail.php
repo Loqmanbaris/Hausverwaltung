@@ -12,7 +12,7 @@ class ReceivedEmail extends Model
     protected $fillable = [
         'folder', 'uidvalidity', 'uid', 'message_id', 'in_reply_to', 'references', 'from_address', 'from_name', 'reply_to',
         'to_addresses', 'cc', 'subject', 'body', 'body_html', 'attachments', 'size', 'received_at', 'owner_id', 'tenant_id', 'vendor_id',
-        'applicant_id', 'read_at', 'read_by', 'replied_at', 'archived', 'flagged_at', 'trashed_at',
+        'applicant_id', 'read_at', 'read_by', 'replied_at', 'archived', 'flagged_at', 'trashed_at', 'triage', 'triage_manual',
     ];
 
     protected function casts(): array
@@ -25,7 +25,18 @@ class ReceivedEmail extends Model
             'archived' => 'boolean',
             'flagged_at' => 'datetime',
             'trashed_at' => 'datetime',
+            'triage_manual' => 'boolean',
         ];
+    }
+
+    /** Gruppe für „Sortiert“ setzen, solange sie nicht von Hand gewählt wurde (Anhänge kommen erst nach dem Anlegen). */
+    protected static function booted(): void
+    {
+        static::saving(function (self $m) {
+            if (! $m->triage_manual && ($m->triage === null || $m->isDirty(['attachments', 'subject']))) {
+                $m->triage = \App\Support\Mail\MailTriage::classify($m);
+            }
+        });
     }
 
     public function tenant(): BelongsTo

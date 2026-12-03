@@ -8,6 +8,7 @@ use App\Models\SentEmail;
 use App\Support\Audit;
 use App\Support\Mail\Inbox;
 use App\Support\Mail\MailContacts;
+use App\Support\Mail\MailTriage;
 use App\Support\Mail\MailService;
 use App\Support\Mail\MailSettings;
 use App\Support\Mail\MailView;
@@ -53,6 +54,11 @@ class InboxController extends Controller
             $folder = 'eingang';
         }
         $q = trim((string) $request->query('q'));
+        // „Sortiert“ (Dringend, Diese Woche …) gilt im Posteingang
+        $group = (string) $request->query('gruppe', '');
+        if ($folder !== 'eingang' || ! isset(MailTriage::GROUPS[$group])) {
+            $group = '';
+        }
         $page = max(1, (int) $request->query('seite', 1));
         $me = $this->me();
 
@@ -65,6 +71,9 @@ class InboxController extends Controller
             $query = ReceivedEmail::visibleTo($me)
                 ->when($folder === 'papierkorb', fn ($w) => $w->whereNotNull('trashed_at'), fn ($w) => $w->whereNull('trashed_at'))
                 ->when($folder === 'eingang' || $folder === 'archiv', fn ($w) => $w->where('archived', $folder === 'archiv'))
+                // Posteingang wie im Portal ohne gekennzeichnete (die stehen unter „Gekennzeichnet“); in „Sortiert“ alle
+                ->when($folder === 'eingang' && $group === '', fn ($w) => $w->whereNull('flagged_at'))
+                ->when($group !== '', fn ($w) => MailTriage::scope($w, $group))
                 ->when($folder === 'markiert', fn ($w) => $w->whereNotNull('flagged_at'))
                 ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('from_address', 'like', '%'.$q.'%')->orWhere('from_name', 'like', '%'.$q.'%')
                     ->orWhere('subject', 'like', '%'.$q.'%')->orWhere('body', 'like', '%'.$q.'%')))
@@ -115,6 +124,8 @@ class InboxController extends Controller
             'unread' => ReceivedEmail::unreadCountFor($me),
             'images' => $request->boolean('bilder'),
             'contacts' => $compose ? MailContacts::for($me) : [],
+            'group' => $group,
+            'counts' => $this->counts(),
         ]);
     }
 
@@ -231,6 +242,31 @@ class InboxController extends Controller
         return $this->backToList($request, $mail, $restore ? 'Wiederhergestellt.' : 'In „Gelöschte Elemente“ verschoben.');
     }
 
+    /** Zahlen für die Ordnerspalte: Gekennzeichnet und die Gruppen unter „Sortiert“. @return array<string, int> */
+    private function counts(): array
+    {
+        $me = $this->me();
+        try {
+            return ['markiert' => ReceivedEmail::visibleTo($me)->whereNull('trashed_at')->whereNotNull('flagged_at')->count()]
+                + MailTriage::counts(ReceivedEmail::visibleTo($me)->whereNull('trashed_at')->where('archived', false));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return [];
+        }
+    }
+
+    /** Gruppe unter „Sortiert“ von Hand ändern – bleibt dann so. */
+    public function triage(Request $request, int $id)
+    {
+        $mail = $this->find($id);
+        $g = (string) $request->input('gruppe');
+        abort_unless(isset(MailTriage::GROUPS[$g]) && $g !== 'wartet', 422);
+        $mail->forceFill(['triage' => $g, 'triage_manual' => true])->save();
+
+        return $this->backToList($request, $mail, 'Gruppe: '.MailTriage::GROUPS[$g][0]);
+    }
+
     /** Kennzeichnen 🚩 an/aus – wie in Outlook direkt in der Liste. */
     public function flag(Request $request, int $id)
     {
@@ -253,6 +289,7 @@ class InboxController extends Controller
         }
         $params = array_filter([
             'ordner' => isset(self::FOLDERS[$folder]) ? $folder : $mail->folderKey(),
+            'gruppe' => isset(MailTriage::GROUPS[(string) $request->input('gruppe')]) ? (string) $request->input('gruppe') : null,
             'q' => trim((string) $request->input('q', '')),
             'seite' => max(1, (int) $request->input('seite', 1)) > 1 ? (int) $request->input('seite') : null,
             'id' => $open ?: null,
