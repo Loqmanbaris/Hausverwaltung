@@ -6,12 +6,25 @@
   <a class="btn primary" href="{{ route('users.create') }}">Benutzer anlegen</a>
 </div>
 
+@php($zweiFaktor = \App\Support\ZweiFaktor::pflicht())
+<div class="alert {{ $zweiFaktor ? 'ok' : 'warn' }}" role="status">
+  @if ($zweiFaktor)
+    <strong>Zwei-Faktor ist eingeschaltet.</strong> Bei jeder Anmeldung wird zusätzlich der Code aus der Authenticator-App verlangt.
+  @else
+    <strong>Zwei-Faktor ist abgeschaltet.</strong> Die Anmeldung braucht nur E-Mail und Passwort. Bereits eingerichtete Apps bleiben gespeichert und gelten nach dem Einschalten sofort wieder.
+  @endif
+  <form method="POST" action="{{ route('users.two-factor-required') }}" class="mt" onsubmit="return confirm('{{ $zweiFaktor ? 'Zwei-Faktor für alle abschalten? Dann schützt nur noch das Passwort.' : 'Zwei-Faktor für alle wieder einschalten?' }}')">
+    @csrf
+    <button class="btn small" type="submit">{{ $zweiFaktor ? 'Zwei-Faktor abschalten' : 'Zwei-Faktor verlangen' }}</button>
+  </form>
+</div>
+
 @if (session('temp_password'))
   @php($tp = session('temp_password'))
   <div class="alert warn" role="status">
     <strong>Vorläufiges Passwort für {{ $tp['name'] }} ({{ $tp['email'] }}):</strong>
     <div class="temp-pw mono">{{ $tp['password'] }}</div>
-    Es wird nur jetzt angezeigt. Bitte persönlich oder per Telefon weitergeben, nicht per E-Mail. Bei der ersten Anmeldung richtet {{ $tp['name'] }} die Authenticator-App ein und wählt ein eigenes Passwort.
+    Es wird nur jetzt angezeigt. Bitte persönlich oder per Telefon weitergeben, nicht per E-Mail. Bei der ersten Anmeldung wählt {{ $tp['name'] }} ein eigenes Passwort{{ \App\Support\ZweiFaktor::pflicht() ? ' und richtet die Authenticator-App ein' : '' }}.
   </div>
 @endif
 
@@ -45,7 +58,7 @@
               <span class="status-ok">Aktiv</span>
             @endif
           </td>
-          <td>{{ $u->hasTwoFactorEnabled() ? 'Eingerichtet' : 'Noch offen' }}</td>
+          <td>{{ $u->hasTwoFactorEnabled() ? 'Eingerichtet' : ($zweiFaktor ? 'Noch offen' : 'Nicht eingerichtet') }}@unless ($zweiFaktor)<br><span class="muted">abgeschaltet</span>@endunless</td>
           <td>{{ $u->last_login_at ? $u->last_login_at->timezone('Europe/Berlin')->format('d.m.Y H:i') : 'noch nie' }}</td>
           <td>
             @if ($u->is(auth()->user()))

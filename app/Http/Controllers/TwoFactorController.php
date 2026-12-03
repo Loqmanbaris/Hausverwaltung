@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Audit;
 use App\Support\RecoveryCodes;
 use App\Support\Totp;
+use App\Support\ZweiFaktor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,6 +24,10 @@ class TwoFactorController extends Controller
     {
         $user = $request->user();
 
+        if (! ZweiFaktor::pflicht()) {
+            return $this->ohneZweiFaktor($request);
+        }
+
         if (! $user->hasTwoFactorEnabled()) {
             return redirect()->route('two-factor.setup');
         }
@@ -36,6 +41,10 @@ class TwoFactorController extends Controller
     public function verify(Request $request): RedirectResponse
     {
         $user = $request->user();
+
+        if (! ZweiFaktor::pflicht()) {
+            return $this->ohneZweiFaktor($request);
+        }
 
         if (! $user->hasTwoFactorEnabled()) {
             return redirect()->route('two-factor.setup');
@@ -97,6 +106,10 @@ class TwoFactorController extends Controller
     {
         $user = $request->user();
 
+        if (! ZweiFaktor::pflicht()) {
+            return $this->ohneZweiFaktor($request);
+        }
+
         if ($user->hasTwoFactorEnabled()) {
             return redirect()->route('two-factor.challenge');
         }
@@ -118,6 +131,10 @@ class TwoFactorController extends Controller
     public function confirm(Request $request): RedirectResponse
     {
         $user = $request->user();
+
+        if (! ZweiFaktor::pflicht()) {
+            return $this->ohneZweiFaktor($request);
+        }
 
         if ($user->hasTwoFactorEnabled()) {
             return redirect()->route('two-factor.challenge');
@@ -225,5 +242,14 @@ class TwoFactorController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login')->withErrors(['email' => $message]);
+    }
+
+    /** Zwei-Faktor ist abgeschaltet: Seiten der App-Abfrage führen direkt weiter. */
+    private function ohneZweiFaktor(Request $request): RedirectResponse
+    {
+        $request->session()->forget('two_factor_pending_secret');
+        $request->session()->put('two_factor_passed', true);
+
+        return redirect()->route('tag.index');
     }
 }

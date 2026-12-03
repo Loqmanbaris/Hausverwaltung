@@ -2,6 +2,12 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Zwei-Faktor abgeschaltet
+1. Anmeldung bei allen Benutzern nur noch mit E-Mail und Passwort. Keine Code-Abfrage und keine Einrichtung der Authenticator-App mehr, auch nicht bei Benutzern, die sie schon eingerichtet haben.
+2. Neuer Schalter unter „Benutzer“: „Zwei-Faktor verlangen“ schaltet die Abfrage für alle wieder ein (und „Zwei-Faktor abschalten“ wieder aus). Eingerichtete Apps bleiben gespeichert und gelten nach dem Einschalten sofort wieder. Jede Umstellung steht im Protokoll.
+3. Statusseite und Einrichtung zeigen „Zwei-Faktor abgeschaltet“ statt einer Warnung.
+Keine Migration. Selbsttest: zweifaktor:selbsttest
+
 ## Täglicher Lauf ohne IONOS-Web-Cronjob
 1. Der tägliche Lauf (Sicherung, OneDrive, Kontoabruf, Mieten, Erinnerungen) startet jetzt von selbst über den Server-Cronjob, der schon alle 5 Minuten `auto-deploy.sh` aufruft: neuer Befehl `taeglich:lauf --cron`, einmal am Tag ab 03:00. Nach einem Fehler oder Abbruch frühestens zwei Stunden später ein neuer Versuch.
 2. Die Cron-Adresse bleibt als Reserve. Ist heute schon gelaufen, macht sie nichts mehr (kein doppelter Kontoabruf).

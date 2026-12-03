@@ -25,7 +25,7 @@ Siehe auch `README.md` und `CHANGELOG.md`.
 - Änderungen protokollieren mit `App\Support\Audit::log(...)`.
 
 ## Anmeldung
-- E-Mail + Passwort, Zwei-Faktor ist Pflicht (`EnsureTwoFactor`, Sitzungswert `two_factor_passed`).
+- E-Mail + Passwort. Zwei-Faktor seit 03.12.2026 für alle abgeschaltet; Schalter `App\Support\ZweiFaktor` (Einstellung `zwei_faktor_pflicht`, Knopf unter „Benutzer“). Bei eingeschaltetem Schalter prüft `EnsureTwoFactor` den Sitzungswert `two_factor_passed`.
 - Gemeinsamer Zugang aus dem Telemaster-Portal: `GET /sso?token=…` (`PortalSsoController`). Signierter Sprung-Schein (HMAC-SHA256,
   60 s, einmalig), Schlüssel `PORTAL_SSO_SECRET` in `.env` (= `SSO_HAUSVERWALTUNG_SECRET` im Portal). Das Portal lässt den Sprung
   nur mit Authenticator zu, deshalb gilt der zweite Faktor hier als bestanden. Format mit Repo `Portal` (`App\Support\Sso\SsoLink`) gleich halten.
