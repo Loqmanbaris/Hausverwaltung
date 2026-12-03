@@ -41,6 +41,10 @@
   <div class="rt-stat"><strong>{{ Money::format($totals['soll']) }}</strong><span>Soll</span></div>
   <div class="rt-stat"><strong class="rt-ok">{{ Money::format($totals['ist']) }}</strong><span>eingegangen</span></div>
   <div class="rt-stat"><strong @class(['rt-late' => $totals['offen'] > 0.004])>{{ Money::format($totals['offen']) }}</strong><span>offen</span></div>
+  @if ($totals['soll'] > 0.004)
+    @php($rtPct = max(0, min(100, $totals['ist'] / $totals['soll'] * 100)))
+    <div class="rt-bar" title="{{ round($rtPct) }} % eingegangen"><i class="ok" style="width:{{ $rtPct }}%"></i><i class="late" style="width:{{ 100 - $rtPct }}%"></i></div>
+  @endif
 </div>
 
 <div class="sd-card">
@@ -56,16 +60,17 @@
           @foreach ($charges as $c)
             @php($ownerName = $c->lease?->owner?->name)
             @if ($owners->count() > 1 && ! $ownerId && $ownerName !== $lastOwner)
-              <tr><td colspan="5" style="background:var(--surface-2);font-weight:700">{{ $ownerName }}</td></tr>
+              <tr class="rt-owner"><td colspan="5">{{ $ownerName }}</td></tr>
               @php($lastOwner = $ownerName)
             @endif
-            <tr id="posten-{{ $c->id }}">
+            @php($rtState = $c->state($today))
+            <tr id="posten-{{ $c->id }}" class="rt-row-{{ ['bezahlt' => 'ok', 'ueberfaellig' => 'late', 'kommt' => 'soon'][$rtState] ?? 'part' }}">
               <td><a href="{{ route('leases.show', $c->lease_id) }}">{{ $c->lease?->unit?->label }}</a>, {{ $c->lease?->unit?->property?->name }}<br>
                 <span class="sd-muted">{{ $c->lease?->tenant?->display_name }} · fällig {{ $c->due_date->format('d.m.') }}@if ($c->isPartial()) · anteilig {{ $c->period_from->format('j.') }}–{{ $c->period_to->format('j.') }}@endif</span></td>
               <td class="rt-num" data-l="Soll">{{ Money::format($c->total) }}</td>
               <td class="rt-num" data-l="Eingegangen">{{ Money::format($c->paid_amount) }}</td>
               <td>
-                @switch($c->state($today))
+                @switch($rtState)
                   @case('bezahlt') <span class="rt-ok">bezahlt</span> @break
                   @case('ueberfaellig') <span class="rt-late">überfällig</span><br><span class="rt-nw">offen {{ Money::format($c->openAmount()) }}</span> @break
                   @case('teilweise') <span class="rt-part">teilweise bezahlt</span><br><span class="rt-nw">offen {{ Money::format($c->openAmount()) }}</span> @break

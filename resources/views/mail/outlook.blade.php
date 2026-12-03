@@ -57,7 +57,7 @@
 .pf-eintrag:hover{background:var(--pf-s2)}
 .pf-eintrag.aktiv{background:color-mix(in srgb,var(--pf-acc) 11%,#fff)}
 .pf-eintrag.neu{border-left-color:var(--pf-acc)}
-.pf-avatar{grid-row:1/4;width:36px;height:36px;border-radius:50%;background:var(--av,#0f6cbd);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:600;letter-spacing:.02em;flex:none;margin-top:2px}
+.pf-avatar{grid-row:1/4;width:36px;height:36px;border-radius:50%;background:var(--av,var(--brand));color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:600;letter-spacing:.02em;flex:none;margin-top:2px}
 .pf-avatar.gross{width:44px;height:44px;font-size:16px}
 .pf-z1,.pf-z2{display:flex;gap:8px;align-items:baseline;min-width:0}
 .pf-wer,.pf-betr{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -438,7 +438,7 @@ html[data-theme=dark] .pf-zeile.markiert .pf-eintrag:not(.aktiv){background:#3a3
   var kj = document.getElementById('pf-kontakte');
   var contacts = [];
   try { contacts = kj ? JSON.parse(kj.textContent || '[]') : []; } catch (e) {}
-  var farben = ['#0f6cbd', '#c239b3', '#038387', '#8764b8', '#ca5010', '#498205', '#986f0b', '#d13438', '#5c2e91', '#00666d'];
+  var farben = ['#c2410c', '#202c34', '#4b5a66', '#9a3412', '#1e8e5a', '#a06f00', '#2b3a46', '#7c2d12']; // Farben der Hausverwaltung (03.12.2026, Wunsch Inhaber)
   var ini = function (k) {
     var w = (k.n || k.e.split('@')[0]).replace(/[^0-9A-Za-zÀ-ÿ\s]+/g, ' ').trim().split(/\s+/);
     return ((w[0] || '?').charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : '')).toUpperCase();

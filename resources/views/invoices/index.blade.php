@@ -54,7 +54,7 @@
             <td>{{ ((array) $i->buyer)['name'] ?? '' }}</td>
             <td style="text-align:right;white-space:nowrap">{{ $i->isCredit() ? "−" : "" }}{{ $eur($i->gross) }}</td>
             <td style="text-align:right;white-space:nowrap">{{ $i->isPayable() && $i->openAmount() > 0.004 ? $eur($i->openAmount()) : '' }}</td>
-            <td><span style="color:{{ $payChip[$ps] ?? '#6b7280' }};font-weight:600">{{ \App\Models\Invoice::PAY_STATES[$ps] }}</span>@if ($ps === 'bezahlt' && $i->paid_on) <span class="sd-muted">· {{ $i->paid_on->format('d.m.') }}</span>@endif @if ($i->status === 'versendet' && $ps !== 'bezahlt') <span class="sd-muted">· versendet</span>@endif</td>
+            <td><span class="st-dot" style="color:{{ $payChip[$ps] ?? '#6b7280' }};font-weight:600">{{ \App\Models\Invoice::PAY_STATES[$ps] }}</span>@if ($ps === 'bezahlt' && $i->paid_on) <span class="sd-muted">· {{ $i->paid_on->format('d.m.') }}</span>@endif @if ($i->status === 'versendet' && $ps !== 'bezahlt') <span class="sd-muted">· versendet</span>@endif</td>
             <td><a class="sd-btn sec small" href="{{ route('invoices.show', $i) }}">Öffnen</a></td>
           </tr>
         @endforeach

@@ -2,6 +2,13 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Neues Aussehen „Portal-Stil, aufgeräumt“
+1. Kopfleiste hell, Seitenmenü bleibt anthrazit wie im Telemaster-Portal; aktiver Menüpunkt in der Farbe der Hausverwaltung.
+2. Karten, Tabellen, Knöpfe und Felder einheitlich: weiße Karten mit feinem Rahmen, Tabellenkopf grau hinterlegt, Stand als farbiger Punkt (bezahlt grün, überfällig rot, teilweise gelb).
+3. Summen (Soll, eingegangen, offen) als ein Streifen; beim Mieteingang mit Balken grün/rot und dunkler Zeile je Eigentümer, farbige Linie links je Miete.
+4. E-Mails in den Farben der Hausverwaltung statt Outlook-Farben (Bilder der Absender, Kachel „E-Mails“ in „Mein Tag“).
+Nur Aussehen, Funktionen und Menü unverändert. Keine Migration.
+
 ## Menü: Buchhaltung unter einem Dach
 1. Die Menügruppe „Finanzen“ heißt jetzt „Buchhaltung“.
 2. „Rechnungen schreiben“ heißt jetzt „Rechnungen“.

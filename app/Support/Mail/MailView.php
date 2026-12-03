@@ -11,7 +11,8 @@ class MailView
 {
     private const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 
-    private const COLORS = ['#0f6cbd', '#8764b8', '#038387', '#ca5010', '#4f6bed', '#c239b3', '#498205', '#986f0b', '#d13438', '#005b70'];
+    // Farben der Hausverwaltung statt Outlook-Farben (03.12.2026, Wunsch Inhaber)
+    private const COLORS = ['#c2410c', '#202c34', '#4b5a66', '#9a3412', '#1e8e5a', '#a06f00', '#2b3a46', '#7c2d12'];
 
     /** Zeit in der Liste: heute Uhrzeit, gestern „Gestern“, diese Woche Wochentag, sonst Datum. */
     public static function shortTime(?Carbon $t): string

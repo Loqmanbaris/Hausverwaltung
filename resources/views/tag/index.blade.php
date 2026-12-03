@@ -254,7 +254,7 @@
         ['n' => $overdue->count(), 'label' => 'Überfällig', 'sub' => 'To-dos', 'c' => '#c8382d', 'href' => '#m3-late', 'key' => 'late'],
         ['n' => $rent['open'] ?? 0, 'label' => 'Mieten offen', 'sub' => $rent ? $money($rent['open_sum']) : '', 'c' => 'var(--brand)', 'href' => route('rent.month')],
         ['n' => $bankOpen, 'label' => 'Kontoumsätze', 'sub' => 'zuordnen', 'c' => '#db2777', 'href' => route('bank.transactions')],
-        ['n' => $mailUnread, 'label' => 'E-Mails', 'sub' => 'ungelesen', 'c' => '#2563eb', 'href' => route('inbox.index')],
+        ['n' => $mailUnread, 'label' => 'E-Mails', 'sub' => 'ungelesen', 'c' => 'var(--primary)', 'href' => route('inbox.index')],
         ['n' => $ordersTotal, 'label' => 'Aufträge', 'sub' => 'offen', 'c' => '#0f766e', 'href' => route('workorders.index')],
     ], fn ($t) => $t['n'] > 0));
     $check = function (array $r, string $class = 'm3-ck') use ($tick) {
