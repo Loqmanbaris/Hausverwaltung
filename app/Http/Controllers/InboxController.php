@@ -7,6 +7,7 @@ use App\Models\ReceivedEmail;
 use App\Models\SentEmail;
 use App\Support\Audit;
 use App\Support\Mail\Inbox;
+use App\Support\Mail\MailContacts;
 use App\Support\Mail\MailService;
 use App\Support\Mail\MailSettings;
 use App\Support\Mail\MailView;
@@ -21,9 +22,9 @@ class InboxController extends Controller
 {
     use ScopesOwners;
 
-    public const FOLDERS = ['eingang' => 'Posteingang', 'gesendet' => 'Gesendet', 'archiv' => 'Archiv'];
+    public const FOLDERS = ['eingang' => 'Posteingang', 'markiert' => 'Gekennzeichnet', 'gesendet' => 'Gesendet', 'archiv' => 'Archiv', 'papierkorb' => 'Gelöschte Elemente'];
 
-    public const FOLDER_ICONS = ['eingang' => 'inbox', 'gesendet' => 'send', 'archiv' => 'archive'];
+    public const FOLDER_ICONS = ['eingang' => 'inbox', 'markiert' => 'flag', 'gesendet' => 'send', 'archiv' => 'archive', 'papierkorb' => 'trash'];
 
     private const PER_PAGE = 40;
 
@@ -47,7 +48,7 @@ class InboxController extends Controller
 
     private function page(Request $request, ?ReceivedEmail $open)
     {
-        $folder = (string) $request->query('ordner', $open ? ($open->archived ? 'archiv' : 'eingang') : 'eingang');
+        $folder = (string) $request->query('ordner', $open ? $open->folderKey() : 'eingang');
         if (! isset(self::FOLDERS[$folder])) {
             $folder = 'eingang';
         }
@@ -62,10 +63,13 @@ class InboxController extends Controller
                 ->orderByDesc('id');
         } else {
             $query = ReceivedEmail::visibleTo($me)
-                ->where('archived', $folder === 'archiv')
+                ->when($folder === 'papierkorb', fn ($w) => $w->whereNotNull('trashed_at'), fn ($w) => $w->whereNull('trashed_at'))
+                ->when($folder === 'eingang' || $folder === 'archiv', fn ($w) => $w->where('archived', $folder === 'archiv'))
+                ->when($folder === 'markiert', fn ($w) => $w->whereNotNull('flagged_at'))
                 ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('from_address', 'like', '%'.$q.'%')->orWhere('from_name', 'like', '%'.$q.'%')
                     ->orWhere('subject', 'like', '%'.$q.'%')->orWhere('body', 'like', '%'.$q.'%')))
                 ->when($request->filled('mieter'), fn ($w) => $w->where('tenant_id', (int) $request->query('mieter')))
+                ->when($folder === 'papierkorb', fn ($w) => $w->orderByDesc('trashed_at'))
                 ->orderByDesc('received_at')->orderByDesc('id');
         }
         $total = (clone $query)->count();
@@ -110,6 +114,7 @@ class InboxController extends Controller
             'lastError' => Inbox::lastError(),
             'unread' => ReceivedEmail::unreadCountFor($me),
             'images' => $request->boolean('bilder'),
+            'contacts' => $compose ? MailContacts::for($me) : [],
         ]);
     }
 
@@ -200,23 +205,71 @@ class InboxController extends Controller
         ]);
     }
 
-    public function archive(int $id)
+    public function archive(Request $request, int $id)
     {
         $mail = $this->find($id);
-        $mail->forceFill(['archived' => ! $mail->archived])->save();
+        $from = (string) $request->input('ordner', '');
+        $mail->forceFill(['archived' => ! $mail->archived, 'trashed_at' => null])->save();
 
-        return redirect()->route('inbox.index', ['ordner' => $mail->archived ? 'eingang' : 'archiv'])
+        return redirect()->route('inbox.index', ['ordner' => isset(self::FOLDERS[$from]) ? $from : ($mail->archived ? 'eingang' : 'archiv')])
             ->with('status', $mail->archived ? 'Ins Archiv verschoben.' : 'Zurück in den Posteingang.');
     }
 
     /**
-     * E-Mail im CRM löschen (samt Anhängen). Im Postfach bei IONOS bleibt sie liegen; der Abruf holt nur neuere
+     * Löschen wie in Outlook (03.12.2026): ohne Rückfrage in „Gelöschte Elemente“; dort „Wiederherstellen“ bringt sie zurück.
+     * Kommt aus der Liste (Papierkorb beim Darüberfahren) oder aus dem Lesebereich.
+     */
+    public function trash(Request $request, int $id)
+    {
+        $mail = $this->find($id);
+        $restore = $mail->trashed_at !== null;
+        $mail->forceFill(['trashed_at' => $restore ? null : now()])->save();
+        if (! $restore) {
+            Audit::log('mail.trashed', null, 'E-Mail in „Gelöschte Elemente“: „'.mb_substr((string) $mail->subject, 0, 120).'“ von '.$mail->from_address);
+        }
+
+        return $this->backToList($request, $mail, $restore ? 'Wiederhergestellt.' : 'In „Gelöschte Elemente“ verschoben.');
+    }
+
+    /** Kennzeichnen 🚩 an/aus – wie in Outlook direkt in der Liste. */
+    public function flag(Request $request, int $id)
+    {
+        $mail = $this->find($id);
+        $mail->forceFill(['flagged_at' => $mail->flagged_at ? null : now()])->save();
+
+        return $this->backToList($request, $mail, null);
+    }
+
+    /** Zurück in die Liste, aus der geklickt wurde (Ordner, Suche, Seite, geöffnete E-Mail – außer der gerade gelöschten). */
+    private function backToList(Request $request, ReceivedEmail $mail, ?string $status)
+    {
+        $folder = (string) $request->input('ordner', '');
+        $open = (int) $request->input('offen', 0);
+        if ($open === $mail->id && $mail->trashed_at !== null && $folder !== 'papierkorb') {
+            $open = 0;
+        }
+        if ($open === $mail->id && $folder === 'papierkorb' && $mail->trashed_at === null) {
+            $open = 0;
+        }
+        $params = array_filter([
+            'ordner' => isset(self::FOLDERS[$folder]) ? $folder : $mail->folderKey(),
+            'q' => trim((string) $request->input('q', '')),
+            'seite' => max(1, (int) $request->input('seite', 1)) > 1 ? (int) $request->input('seite') : null,
+            'id' => $open ?: null,
+        ]);
+        $r = redirect()->route('inbox.index', $params);
+
+        return $status ? $r->with('status', $status) : $r;
+    }
+
+    /**
+     * Endgültig löschen (nur im Ordner „Gelöschte Elemente“ angeboten): E-Mail im CRM löschen (samt Anhängen). Im Postfach bei IONOS bleibt sie liegen; der Abruf holt nur neuere
      * Nachrichten, deshalb kommt sie nicht wieder.
      */
     public function destroy(int $id)
     {
         $mail = $this->find($id);
-        $folder = $mail->archived ? 'archiv' : 'eingang';
+        $folder = $mail->folderKey();
         foreach ($mail->attachments ?? [] as $a) {
             try {
                 if (! empty($a['path'])) {
@@ -229,7 +282,7 @@ class InboxController extends Controller
         Audit::log('mail.deleted', null, 'E-Mail gelöscht: „'.mb_substr((string) $mail->subject, 0, 120).'“ von '.$mail->from_address);
         $mail->delete();
 
-        return redirect()->route('inbox.index', ['ordner' => $folder])->with('status', 'E-Mail gelöscht.');
+        return redirect()->route('inbox.index', ['ordner' => $folder])->with('status', 'E-Mail endgültig gelöscht.');
     }
 
     public function unread(int $id)
@@ -237,7 +290,7 @@ class InboxController extends Controller
         $mail = $this->find($id);
         $mail->forceFill(['read_at' => null, 'read_by' => null])->save();
 
-        return redirect()->route('inbox.index', ['ordner' => $mail->archived ? 'archiv' : 'eingang'])->with('status', 'Als ungelesen markiert.');
+        return redirect()->route('inbox.index', ['ordner' => $mail->folderKey()])->with('status', 'Als ungelesen markiert.');
     }
 
     public function reply(Request $request, int $id)
@@ -256,7 +309,7 @@ class InboxController extends Controller
         $mail->forceFill(['replied_at' => now()])->save();
         Audit::log('mail.sent', $log, 'Antwort an '.$log->recipients.': '.$log->subject);
 
-        return redirect()->route('inbox.index', ['ordner' => $mail->archived ? 'archiv' : 'eingang', 'id' => $mail->id])->with('status', 'Die Antwort wurde gesendet.');
+        return redirect()->route('inbox.index', ['ordner' => $mail->folderKey(), 'id' => $mail->id])->with('status', 'Die Antwort wurde gesendet.');
     }
 
     /** Alte Adresse „Neue E-Mail“: führt in den Schreibbereich der Outlook-Ansicht. */
@@ -306,7 +359,7 @@ class InboxController extends Controller
         }
         Audit::log('mail.sent', $log, 'E-Mail an '.$log->recipients.': '.$log->subject);
 
-        return redirect()->to($fwd ? route('inbox.index', ['ordner' => $fwd->archived ? 'archiv' : 'eingang', 'id' => $fwd->id]) : route('inbox.index', ['ordner' => 'gesendet', 'id' => $log->id]))
+        return redirect()->to($fwd ? route('inbox.index', ['ordner' => $fwd->folderKey(), 'id' => $fwd->id]) : route('inbox.index', ['ordner' => 'gesendet', 'id' => $log->id]))
             ->with('status', 'Die E-Mail wurde gesendet.');
     }
 

@@ -18,7 +18,7 @@
     </span>
     <form method="POST" action="{{ route('bank.invoices.assign', $tx) }}" style="margin:0">
       @csrf
-      <input type="hidden" name="stand" value="{{ $state }}"><input type="hidden" name="konto" value="{{ $accountId ?: '' }}">
+      <input type="hidden" name="stand" value="{{ $state }}"><input type="hidden" name="konto" value="{{ $accountId ?: '' }}">@include('bank.ruecksprung-feld')
       <input type="hidden" name="alloc[{{ $ivTop['invoice']->id }}]" value="{{ $ivIn($ivAmt) }}">
       <button class="sd-btn small" type="submit">{{ $ivFmt($ivAmt) }} → {{ $ivTop['invoice']->number }}</button>
     </form>
@@ -37,7 +37,7 @@
     <summary style="cursor:pointer">Rechnung(en) zuordnen … <span class="sd-muted">({{ $openInvoices->count() }} offen{{ $ivPre !== [] ? ', '.count($ivPre).' im Verwendungszweck genannt' : '' }})</span></summary>
     <form method="POST" action="{{ route('bank.invoices.assign', $tx) }}" class="iv-form" data-max="{{ number_format($remaining, 2, '.', '') }}">
       @csrf
-      <input type="hidden" name="stand" value="{{ $state }}"><input type="hidden" name="konto" value="{{ $accountId ?: '' }}">
+      <input type="hidden" name="stand" value="{{ $state }}"><input type="hidden" name="konto" value="{{ $accountId ?: '' }}">@include('bank.ruecksprung-feld')
       <div class="iv-list">
         @foreach ($ivList as $inv)
           <label class="iv-row">

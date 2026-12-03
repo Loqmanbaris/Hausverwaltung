@@ -79,6 +79,9 @@ class InvoicePaymentController extends Controller
 
     private function back(Request $request, BankTransaction $tx)
     {
+        if ($to = \App\Support\Bank\Ruecksprung::redirect($request)) {
+            return $to;
+        }
         if ($request->input('ziel') === 'rechnung' && ($id = (int) $request->input('invoice')) > 0) {
             return redirect()->route('invoices.show', $id);
         }

@@ -269,5 +269,8 @@ document.querySelectorAll('[data-sb-toggle]').forEach(function(b){b.addEventList
   });
 })();
 </script>
+@if (auth()->check() && \App\Support\Ai\TextImprover::configured())
+  @include('partials.ki-text')
+@endif
 </body>
 </html>

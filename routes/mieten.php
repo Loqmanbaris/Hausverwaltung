@@ -45,6 +45,8 @@ Route::middleware([SecurityHeaders::class, 'auth', EnsureTwoFactor::class])->gro
     // Kontoauszug-Import (Paket 5b)
     Route::get('/kontoauszuege', [BankController::class, 'index'])->name('bank.index');
     Route::post('/kontoauszuege', [BankController::class, 'store'])->name('bank.store');
+    // Alle Umsätze: Liste links, Zuordnung rechts (Ansicht wie in Buchhaltungsprogrammen)
+    Route::get('/kontoauszuege/alle', [BankController::class, 'all'])->name('bank.list');
     Route::get('/kontoauszuege/umsaetze', [BankController::class, 'transactions'])->name('bank.transactions');
     Route::post('/kontoauszuege/vorschlaege', [BankController::class, 'acceptSure'])->name('bank.accept');
     Route::post('/kontoauszuege/umsaetze/{tx}/zuordnen', [BankController::class, 'assign'])->name('bank.assign');

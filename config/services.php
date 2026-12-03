@@ -36,6 +36,12 @@ return [
     ],
 
     // Gemeinsamer Zugang aus dem Tele-Master-Portal (/sso). Gleicher Wert wie SSO_HAUSVERWALTUNG_SECRET im Portal.
+    // „✨ KI“ an Textfeldern – Schlüssel aus console.anthropic.com, nur in der .env auf dem Server
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
+    ],
+
     'portal_sso' => [
         'secret' => env('PORTAL_SSO_SECRET'),
     ],

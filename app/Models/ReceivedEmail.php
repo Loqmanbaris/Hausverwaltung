@@ -12,7 +12,7 @@ class ReceivedEmail extends Model
     protected $fillable = [
         'folder', 'uidvalidity', 'uid', 'message_id', 'in_reply_to', 'references', 'from_address', 'from_name', 'reply_to',
         'to_addresses', 'cc', 'subject', 'body', 'body_html', 'attachments', 'size', 'received_at', 'owner_id', 'tenant_id', 'vendor_id',
-        'applicant_id', 'read_at', 'read_by', 'replied_at', 'archived',
+        'applicant_id', 'read_at', 'read_by', 'replied_at', 'archived', 'flagged_at', 'trashed_at',
     ];
 
     protected function casts(): array
@@ -23,6 +23,8 @@ class ReceivedEmail extends Model
             'read_at' => 'datetime',
             'replied_at' => 'datetime',
             'archived' => 'boolean',
+            'flagged_at' => 'datetime',
+            'trashed_at' => 'datetime',
         ];
     }
 
@@ -60,7 +62,13 @@ class ReceivedEmail extends Model
             return 0;
         }
 
-        return self::visibleTo($user)->whereNull('read_at')->where('archived', false)->count();
+        return self::visibleTo($user)->whereNull('read_at')->where('archived', false)->whereNull('trashed_at')->count();
+    }
+
+    /** Ordner der Outlook-Ansicht, in dem die E-Mail liegt. */
+    public function folderKey(): string
+    {
+        return $this->trashed_at ? 'papierkorb' : ($this->archived ? 'archiv' : 'eingang');
     }
 
     public function senderLabel(): string

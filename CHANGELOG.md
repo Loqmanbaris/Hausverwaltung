@@ -8,6 +8,21 @@ Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 3. Statusseite und Einrichtung zeigen „Zwei-Faktor abgeschaltet“ statt einer Warnung.
 Keine Migration. Selbsttest: zweifaktor:selbsttest
 
+## Umsätze: Ansicht wie in Buchhaltungsprogrammen
+1. Neuer erster Reiter „Alle Umsätze“ (Menü „Umsätze“ führt dorthin): oben „Vorschläge prüfen“, „Umsätze zuordnen“ und „Alle Umsätze“ mit Zählern.
+2. Filterzeile: Bankkonto, Zeitraum (Jahr mit Pfeilen, ganzes Jahr, Quartal Q1–Q4, Monat), Umsatztyp (positive, negative, zugeordnete, teilzugeordnete, ausgeblendete Umsätze), Suche nach Name, Zweck oder Betrag.
+3. Tabelle mit Konto, Umsatz (Name, Datum, Verwendungszweck), Betrag (Ausgaben rot) und Spalte „Zuordnung“: „Manuell zuordnen“, Vorschlag (Rechnung, Mietvertrag, Beleg, Darlehen) oder das Zugeordnete.
+4. Ein Tipp auf einen Umsatz öffnet rechts die Zuordnung (Eingänge: Rechnung, Mietvertrag, Aufteilen, keine Miete; Ausgaben: Beleg, Darlehen, kein Beleg nötig). Nach dem Zuordnen bleibt man in der Liste. Am Handy steht die Zuordnung oben.
+5. Die bisherigen Reiter „Eingänge zuordnen“ und „Ausgaben zuordnen“ bleiben.
+Selbsttest: zahlung:selbsttest
+
+## E-Mail wie Outlook (wie im Telemaster-Portal)
+1. Empfänger-Vorschläge: Beim Tippen in „An“ und „Cc“ erscheinen passende Kontakte mit Bild, Name und Adresse (Mieter, Eigentümer, Lieferanten, Benutzer, bisherige Absender und Empfänger). Pfeiltasten wählen, Enter/Tab übernimmt, Esc schließt.
+2. Löschen ohne Rückfrage: Papierkorb in der Liste (beim Darüberfahren) und im Lesebereich. Die E-Mail landet im neuen Ordner „Gelöschte Elemente“; dort „Wiederherstellen“ oder „Endgültig löschen“.
+3. Kennzeichnen 🚩 direkt in der Liste, gekennzeichnete Zeilen gelb, neuer Ordner „Gekennzeichnet“.
+4. „✨ KI“ an allen Textfeldern: Korrigieren, Umschreiben, Besser erklären, Kürzer, Rückgängig. Erscheint erst, wenn `ANTHROPIC_API_KEY` in der `.env` steht.
+Migration 2026_12_03_000001_add_flag_and_trash_to_received_emails. Selbsttest: posteingang:selbsttest
+
 ## Täglicher Lauf ohne IONOS-Web-Cronjob
 1. Der tägliche Lauf (Sicherung, OneDrive, Kontoabruf, Mieten, Erinnerungen) startet jetzt von selbst über den Server-Cronjob, der schon alle 5 Minuten `auto-deploy.sh` aufruft: neuer Befehl `taeglich:lauf --cron`, einmal am Tag ab 03:00. Nach einem Fehler oder Abbruch frühestens zwei Stunden später ein neuer Versuch.
 2. Die Cron-Adresse bleibt als Reserve. Ist heute schon gelaufen, macht sie nichts mehr (kein doppelter Kontoabruf).

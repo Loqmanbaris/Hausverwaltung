@@ -299,7 +299,7 @@ class LoanController extends Controller
             return back()->withErrors(['bank' => $e->getMessage()]);
         }
 
-        return redirect()->to(route('bank.expenses', array_filter(['stand' => $request->input('stand'), 'konto' => $request->input('konto')])).'#abbuchung-'.$tx->id)->with('status', 'Dem Darlehen „'.$loan->name.'“ zugeordnet.');
+        return (\App\Support\Bank\Ruecksprung::redirect($request) ?? redirect()->to(route('bank.expenses', array_filter(['stand' => $request->input('stand'), 'konto' => $request->input('konto')])).'#abbuchung-'.$tx->id))->with('status', 'Dem Darlehen „'.$loan->name.'“ zugeordnet.');
     }
 
     public function unassignTx(Request $request, BankTransaction $tx)
