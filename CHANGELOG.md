@@ -2,6 +2,12 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Menü: Buchhaltung unter einem Dach
+1. Die Menügruppe „Finanzen“ heißt jetzt „Buchhaltung“.
+2. „Rechnungen schreiben“ heißt jetzt „Rechnungen“.
+3. „Umsätze“ heißt jetzt „Umsätze und Belege“. „Belege“ und „E-Rechnung (Mieten)“ sind keine eigenen Menüpunkte mehr, sondern Reiter neben „Alle Umsätze“, „Eingänge zuordnen“ und „Ausgaben zuordnen“.
+Keine Migration.
+
 ## Zwei-Faktor abgeschaltet
 1. Anmeldung bei allen Benutzern nur noch mit E-Mail und Passwort. Keine Code-Abfrage und keine Einrichtung der Authenticator-App mehr, auch nicht bei Benutzern, die sie schon eingerichtet haben.
 2. Neuer Schalter unter „Benutzer“: „Zwei-Faktor verlangen“ schaltet die Abfrage für alle wieder ein (und „Zwei-Faktor abschalten“ wieder aus). Eingerichtete Apps bleiben gespeichert und gelten nach dem Einschalten sofort wieder. Jede Umstellung steht im Protokoll.

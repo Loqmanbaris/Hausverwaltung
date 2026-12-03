@@ -14,9 +14,10 @@
 .rc-num{text-align:right;white-space:nowrap}
 </style>
 
-<div class="sd-head">
-  <h1>Belege</h1>
-  <div class="sd-actions">
+@php
+  $kzTitle = 'Belege';
+  ob_start();
+@endphp
     <a class="sd-btn" href="{{ route('receipts.create') }}">Beleg erfassen</a>
     <a class="sd-btn sec" href="{{ route('einvoice.create') }}">E-Rechnung hochladen</a>
     <a class="sd-btn sec" href="{{ route('recurring.index') }}">Wiederkehrende Ausgaben</a>
@@ -25,8 +26,10 @@
       <a class="sd-btn sec" href="{{ route('cost-types.index') }}">Kostenarten</a>
       <a class="sd-btn sec" href="{{ route('datev.index') }}">DATEV-Export</a>
     @endif
-  </div>
-</div>
+@php
+  $kzActions = ob_get_clean();
+@endphp
+@include('partials.bank-tabs')
 
 @if (session('warning'))
   <div class="rc-warn">{{ session('warning') }}</div>

@@ -18,14 +18,13 @@
           ['Übersicht', 'dashboard', ['dashboard', 'dashboard.*'], 0, false],
           ['E-Mails', 'inbox.index', ['inbox.*', 'mail.index', 'mail.compose', 'mail.write'], $badge['mail'] ?? 0, false],
       ],
-      // Alles rund ums Geld steht seit 02.11.2026 gesammelt unter „Finanzen“ (unter Mein Tag und E-Mails)
-      'Finanzen' => [
-          ['Rechnungen schreiben', 'invoices.index', ['invoices.*'], 0, true],
-          ['Umsätze', 'bank.list', ['bank.list', 'bank.index', 'bank.transactions', 'bank.edit', 'bank.expenses*', 'recurring.*'], $badge['bank'] + $badge['expenses'], false],
+      // Alles rund ums Geld steht gesammelt unter „Buchhaltung“ (bis 03.12.2026 „Finanzen“, Wunsch Inhaber)
+      'Buchhaltung' => [
+          ['Rechnungen', 'invoices.index', ['invoices.*'], 0, true],
+          ['Umsätze und Belege', 'bank.list', ['bank.list', 'bank.index', 'bank.transactions', 'bank.edit', 'bank.expenses*', 'recurring.*', 'bank.abruf', 'receipts.*', 'einvoice.*', 'erechnung.*'], $badge['bank'] + $badge['expenses'], false],
           ['Mieteingang', 'rent.month', ['rent.month', 'rent.open'], 0, false],   // „Offene Posten“ erreichst du über den Mieteingang
           ['Mahnwesen', 'dunning.index', ['dunning.*'], 0, false],
-          ['Belege', 'receipts.index', ['receipts.*', 'einvoice.*'], 0, false],
-          ['E-Rechnung (Mieten)', 'erechnung.index', ['erechnung.*'], 0, false],
+          // Belege und E-Rechnung (Mieten) stehen seit 03.12.2026 als Reiter unter „Umsätze und Belege“ (Wunsch Inhaber: unter ein Dach)
       ],
       'Vermietung' => [
           ['Interessenten', 'applicants.index', ['applicants.*'], 0, false],
