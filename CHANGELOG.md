@@ -2,6 +2,14 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Umsätze: Ansicht wie in Buchhaltungsprogrammen
+1. Neuer erster Reiter „Alle Umsätze“ (Menü „Umsätze“ führt dorthin): oben „Vorschläge prüfen“, „Umsätze zuordnen“ und „Alle Umsätze“ mit Zählern.
+2. Filterzeile: Bankkonto, Zeitraum (Jahr mit Pfeilen, ganzes Jahr, Quartal Q1–Q4, Monat), Umsatztyp (positive, negative, zugeordnete, teilzugeordnete, ausgeblendete Umsätze), Suche nach Name, Zweck oder Betrag.
+3. Tabelle mit Konto, Umsatz (Name, Datum, Verwendungszweck), Betrag (Ausgaben rot) und Spalte „Zuordnung“: „Manuell zuordnen“, Vorschlag (Rechnung, Mietvertrag, Beleg, Darlehen) oder das Zugeordnete.
+4. Ein Tipp auf einen Umsatz öffnet rechts die Zuordnung (Eingänge: Rechnung, Mietvertrag, Aufteilen, keine Miete; Ausgaben: Beleg, Darlehen, kein Beleg nötig). Nach dem Zuordnen bleibt man in der Liste. Am Handy steht die Zuordnung oben.
+5. Die bisherigen Reiter „Eingänge zuordnen“ und „Ausgaben zuordnen“ bleiben.
+Selbsttest: zahlung:selbsttest
+
 ## E-Mail wie Outlook (wie im Telemaster-Portal)
 1. Empfänger-Vorschläge: Beim Tippen in „An“ und „Cc“ erscheinen passende Kontakte mit Bild, Name und Adresse (Mieter, Eigentümer, Lieferanten, Benutzer, bisherige Absender und Empfänger). Pfeiltasten wählen, Enter/Tab übernimmt, Esc schließt.
 2. Löschen ohne Rückfrage: Papierkorb in der Liste (beim Darüberfahren) und im Lesebereich. Die E-Mail landet im neuen Ordner „Gelöschte Elemente“; dort „Wiederherstellen“ oder „Endgültig löschen“.
