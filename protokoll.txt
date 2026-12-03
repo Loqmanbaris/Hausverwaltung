@@ -1,20 +1,18 @@
-Ergebnis: OK (03.12.2026 16:22)
+Ergebnis: OK (03.12.2026 17:02)
 Server:  /var/www/hausverwaltung
 Zweig:   main
-Ziel:    56526be Merge pull request #29 from Loqmanbaris/claude/project-thread-k7liqx
+Ziel:    1e541d0 419 „Page expired“: zurück mit Hinweis statt leerer Fehlerseite
 
-=================== 03.12.2026 16:22:03 ===================
+=================== 03.12.2026 17:02:03 ===================
 Zweig: main
 Hole Stand von GitHub ...
 Warning: Identity file /home/hausverwaltung/.ssh/github_hausverwaltung not accessible: No such file or directory.
 
 Neu auf GitHub:
-  - Merge pull request #29 from Loqmanbaris/claude/project-thread-k7liqx
-  - Merge remote-tracking branch 'origin/main' into claude/project-thread-k7liqx
-  - Neues Aussehen „Portal-Stil, aufgeräumt“ für alle Seiten, E-Mails in Hausverwaltungs-Farben
+  - 419 „Page expired“: zurück mit Hinweis statt leerer Fehlerseite
 
 Sicherung der Datenbank ...
-Sicherung erstellt: sicherung-2026-12-03-1622.bkp (53,2 MB, 94 Tabellen, 2031 Zeilen)
+Sicherung erstellt: sicherung-2026-12-03-1702.bkp (53,2 MB, 94 Tabellen, 2032 Zeilen)
 
 Wartungsmodus an ...
 Code übernehmen ...
@@ -71,4 +69,4 @@ Selbsttests ...
   OK      zinsen:selbsttest
   OK      zweifaktor:selbsttest
 
-FERTIG: Neuer Stand 56526be – Merge pull request #29 from Loqmanbaris/claude/project-thread-k7liqx ist online.
+FERTIG: Neuer Stand 1e541d0 – 419 „Page expired“: zurück mit Hinweis statt leerer Fehlerseite ist online.
