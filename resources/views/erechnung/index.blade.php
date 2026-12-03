@@ -5,7 +5,10 @@
 @include('partials.rent-styles')
 @include('partials.sd-flash')
 @php $eur = fn ($v) => number_format((float) $v, 2, ',', '.').' €'; @endphp
-<div class="sd-head"><h1>E-Rechnung</h1></div>
+@php
+  $kzTitle = 'E-Rechnung (Mieten)';
+@endphp
+@include('partials.bank-tabs')
 <div class="sd-card">
   <h2>Wann ist das nötig?</h2>
   <p style="margin:0">Nur wenn du Räume <strong>umsatzsteuerpflichtig</strong> an ein <strong>Unternehmen</strong> vermietest (Gewerbe oder Montage-Wohnung mit Umsatzsteuer). Dann musst du Rechnungen elektronisch im Format XRechnung oder ZUGFeRD ausstellen: ab 1. Januar 2027, wenn dein Umsatz im Vorjahr über 800.000 € lag, sonst ab 1. Januar 2028. Steuerfreie Wohnraumvermietung ist nicht betroffen. Ob dein bestehender Mietvertrag weiter als Rechnung gilt, hängt vom Einzelfall ab. Bitte mit dem Steuerberater klären.</p>
