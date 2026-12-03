@@ -475,6 +475,14 @@ html[data-theme=dark] .pf-zeile.markiert .pf-eintrag:not(.aktiv){background:#3a3
       else if (e.key === 'Escape') { e.preventDefault(); close(); }
     });
   });
+  // „Jetzt abrufen“: nur einmal abschicken, solange der Abruf läuft
+  document.querySelectorAll('form[action$="/posteingang/abrufen"]').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      if (f.dataset.laeuft) { e.preventDefault(); return; }
+      f.dataset.laeuft = '1';
+      var k = f.querySelector('button'); if (k) setTimeout(function () { k.disabled = true; k.style.opacity = '.6'; }, 0);
+    });
+  });
   var active = document.querySelector('.pf-eintrag.aktiv');
   if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
 })();
