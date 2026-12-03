@@ -1,19 +1,18 @@
-Ergebnis: OK (03.12.2026 15:37)
+Ergebnis: OK (03.12.2026 16:02)
 Server:  /var/www/hausverwaltung
 Zweig:   main
-Ziel:    088bf3f Merge pull request #28 from Loqmanbaris/claude/project-thread-d8cl4v
+Ziel:    ec10e8a E-Mail-Seite im Aufbau wie im Portal
 
-=================== 03.12.2026 15:37:03 ===================
+=================== 03.12.2026 16:02:03 ===================
 Zweig: main
 Hole Stand von GitHub ...
 Warning: Identity file /home/hausverwaltung/.ssh/github_hausverwaltung not accessible: No such file or directory.
 
 Neu auf GitHub:
-  - Merge pull request #28 from Loqmanbaris/claude/project-thread-d8cl4v
-  - Seitenmenü immer ausgeklappt: Knöpfe zum Einklappen entfernt
+  - E-Mail-Seite im Aufbau wie im Portal
 
 Sicherung der Datenbank ...
-Sicherung erstellt: sicherung-2026-12-03-1537.bkp (53,2 MB, 94 Tabellen, 2029 Zeilen)
+Sicherung erstellt: sicherung-2026-12-03-1602.bkp (53,2 MB, 94 Tabellen, 2030 Zeilen)
 
 Wartungsmodus an ...
 Code übernehmen ...
@@ -70,4 +69,4 @@ Selbsttests ...
   OK      zinsen:selbsttest
   OK      zweifaktor:selbsttest
 
-FERTIG: Neuer Stand 088bf3f – Merge pull request #28 from Loqmanbaris/claude/project-thread-d8cl4v ist online.
+FERTIG: Neuer Stand ec10e8a – E-Mail-Seite im Aufbau wie im Portal ist online.
