@@ -4,6 +4,8 @@
   use App\Http\Controllers\InboxController as IC;
   $right = $open || $sent || $compose;   // am Handy: Lesebereich statt Liste
   $back = route('inbox.index', array_filter(['ordner' => $folder, 'q' => $q, 'seite' => $page > 1 ? $page : null]));
+  // Versteckte Felder für Kennzeichnen/Löschen: danach zurück in dieselbe Liste
+  $keep = '<input type="hidden" name="ordner" value="'.e($folder).'"><input type="hidden" name="q" value="'.e($q).'"><input type="hidden" name="seite" value="'.$page.'"><input type="hidden" name="offen" value="'.($open?->id ?? '').'">';
   $title = $compose ? 'Neue E-Mail' : ($open ? $open->subject : ($sent ? $sent->subject : IC::FOLDERS[$folder]));
 @endphp
 @section('title', $title)
@@ -139,6 +141,30 @@
   .pf-abruf{display:none}
 }
 @media (max-width:1599px){.pf-kurz span{display:none}}
+/* wie Outlook (03.12.2026): Kennzeichnen und Löschen direkt in der Liste, gekennzeichnete Zeilen gelb */
+.pf-zeile{position:relative}
+.pf-zeile.markiert .pf-eintrag:not(.aktiv){background:#fff9e5}
+html[data-theme=dark] .pf-zeile.markiert .pf-eintrag:not(.aktiv){background:#3a3320}
+.pf-aktionen{position:absolute;right:8px;bottom:6px;display:flex;gap:2px}
+.pf-aktionen form{margin:0;display:flex}
+.pf-mini{display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;border:0;border-radius:6px;background:var(--surface);color:var(--muted);cursor:pointer;padding:0}
+.pf-mini:hover{background:var(--pf-s2);color:var(--ink)}
+.pf-mini .ic{width:16px;height:16px}
+.pf-mini.an{color:#d13438;background:transparent}.pf-mini.an .ic{fill:#d13438}
+.pf-mini.weg:hover{color:var(--danger)}
+@media (hover:hover){.pf-mini{opacity:0}.pf-zeile:hover .pf-mini,.pf-mini:focus-visible,.pf-mini.an{opacity:1}}
+.pf-zeile .pf-vorschau{padding-right:64px}
+/* Empfänger-Vorschläge wie Outlook */
+.pf-feld{position:relative}
+.pf-vorschlaege{position:absolute;left:48px;right:14px;top:100%;z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:4px;max-height:340px;overflow:auto}
+.pf-vs{display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:6px;cursor:pointer}
+.pf-vs.aktiv,.pf-vs:hover{background:var(--pf-s2)}
+.pf-vs .pf-avatar{grid-row:auto;margin:0;width:32px;height:32px;font-size:12.5px}
+.pf-vs-text{display:flex;flex-direction:column;min-width:0}
+.pf-vs-text b,.pf-vs-text small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-vs-text b{font-weight:600;font-size:14px;color:var(--ink)}
+.pf-vs-text small{font-size:12.5px;color:var(--muted)}
+.pf-vs mark{background:none;color:inherit;text-decoration:underline}
 </style>
 
 @if ($receive && $lastError)
@@ -208,12 +234,18 @@
           </a>
         @else
           @php($files = array_values(array_filter($m->attachments ?? [], fn ($a) => empty($a['inline']))))
+          <div class="pf-zeile{{ $m->flagged_at ? ' markiert' : '' }}">
           <a class="pf-eintrag{{ $m->read_at ? '' : ' neu' }}{{ $active ? ' aktiv' : '' }}" href="{{ route('inbox.index', array_filter(['ordner' => $folder, 'id' => $m->id, 'q' => $q, 'seite' => $page > 1 ? $page : null])) }}" @if ($active) aria-current="true" @endif>
             {!! MV::avatar((string) $m->from_name, $m->from_address) !!}
             <span class="pf-z1"><span class="pf-wer">{{ $m->senderLabel() }}</span><span class="pf-zeit">{{ MV::shortTime($when) }}</span></span>
             <span class="pf-z2"><span class="pf-betr">{{ $m->subject }}</span><span class="pf-zeichen">@if ($m->tenant_id)<span class="pf-marke">Mieter</span>@elseif ($m->vendor_id)<span class="pf-marke">Lieferant</span>@endif @if ($m->replied_at)<span title="Beantwortet">{!! MV::icon('reply') !!}</span>@endif @if ($files)<span title="Mit Anhang">{!! MV::icon('clip') !!}</span>@endif</span></span>
             <span class="pf-vorschau">{{ \Illuminate\Support\Str::limit(preg_replace('/\s+/', ' ', (string) $m->body), 140) }}</span>
           </a>
+          <div class="pf-aktionen">
+            <form method="POST" action="{{ route('inbox.flag', $m->id) }}">@csrf{!! $keep !!}<button class="pf-mini{{ $m->flagged_at ? ' an' : '' }}" type="submit" title="{{ $m->flagged_at ? 'Kennzeichnung entfernen' : 'Kennzeichnen' }}" aria-label="{{ $m->flagged_at ? 'Kennzeichnung entfernen' : 'Kennzeichnen' }}">{!! MV::icon('flag') !!}</button></form>
+            <form method="POST" action="{{ route('inbox.trash', $m->id) }}">@csrf{!! $keep !!}<button class="pf-mini weg" type="submit" title="{{ $m->trashed_at ? 'Wiederherstellen' : 'Löschen' }}" aria-label="{{ $m->trashed_at ? 'Wiederherstellen' : 'Löschen' }}">{!! MV::icon($m->trashed_at ? 'undo' : 'trash') !!}</button></form>
+          </div>
+          </div>
         @endif
       @endforeach
       @if ($pages > 1)
@@ -231,7 +263,7 @@
   @if ($compose)
     @php($c = $compose)
     @php($isReply = in_array($c['mode'], ['antworten', 'allen'], true))
-    @php($cancel = $c['ref'] ? route('inbox.index', ['ordner' => $c['ref']->archived ? 'archiv' : 'eingang', 'id' => $c['ref']->id]) : $back)
+    @php($cancel = $c['ref'] ? route('inbox.index', ['ordner' => $c['ref']->folderKey(), 'id' => $c['ref']->id]) : $back)
     <form class="pf-schreibform" method="POST" action="{{ $isReply ? route('inbox.reply', $c['ref']->id) : route('mail.write.send') }}" enctype="multipart/form-data">
       @csrf
       @if ($c['mode'] === 'weiter')<input type="hidden" name="weiter" value="{{ $c['ref']->id }}">@endif
@@ -243,13 +275,14 @@
         <a class="pf-knopf" href="{{ $cancel }}" data-verwerfen>{!! MV::icon('trash') !!}<span>Verwerfen</span></a>
       </div>
       @unless ($send)<div class="pf-hinweis err" style="margin:10px 14px 0">Der E-Mail-Versand ist noch nicht eingerichtet.@if (auth()->user()->isAdmin()) <a href="{{ route('mail.settings') }}" style="text-decoration:underline">Jetzt einrichten</a>@endif</div>@endunless
-      <div class="pf-feld"><label for="pf-an">An</label><input id="pf-an" name="to" type="text" inputmode="email" autocomplete="email" required value="{{ old('to', $c['to']) }}" @if (old('to', $c['to']) === '') autofocus @endif></div>
-      <div class="pf-feld"><label for="pf-cc">Cc</label><input id="pf-cc" name="cc" type="text" inputmode="email" value="{{ old('cc', $c['cc']) }}"></div>
+      <div class="pf-feld"><label for="pf-an">An</label><input id="pf-an" name="to" type="text" inputmode="email" autocomplete="off" data-empfaenger required value="{{ old('to', $c['to']) }}" @if (old('to', $c['to']) === '') autofocus @endif></div>
+      <div class="pf-feld"><label for="pf-cc">Cc</label><input id="pf-cc" name="cc" type="text" inputmode="email" autocomplete="off" data-empfaenger value="{{ old('cc', $c['cc']) }}"></div>
       <div class="pf-feld pf-feld-betreff"><input name="subject" type="text" required maxlength="200" value="{{ old('subject', $c['subject']) }}" placeholder="Betreff hinzufügen" aria-label="Betreff"></div>
       @if ($c['mode'] === 'weiter' && collect($c['ref']->attachments ?? [])->where('inline', '!=', true)->isNotEmpty())
         <label class="pf-feld pf-feld-haken"><input type="checkbox" name="mit_anhaengen" value="1" @checked(old('mit_anhaengen', '1') === '1')> Anhänge mitschicken ({{ collect($c['ref']->attachments)->where('inline', '!=', true)->pluck('name')->implode(', ') }})</label>
       @endif
       <div id="pf-dateiliste" class="pf-anhaenge pf-anhaenge-neu"></div>
+      <script type="application/json" id="pf-kontakte">@json($contacts ?? [])</script>
       <textarea name="body" class="pf-texteingabe" aria-label="Nachricht" required @if (old('to', $c['to']) !== '') autofocus @endif>{{ old('body', $c['body']) }}</textarea>
       <div class="pf-absenderzeile">Von: {{ $fromName }} &lt;{{ $account }}&gt; · Eine Kopie geht an die Kopie-Adresse aus „E-Mail einrichten“.</div>
     </form>
@@ -264,8 +297,13 @@
       <a class="pf-knopf" href="{{ route('inbox.index', ['schreiben' => 1, 'wie' => 'weiter'] + $here) }}">{!! MV::icon('forward') !!}<span>Weiterleiten</span></a>
       <span class="pf-platz"></span>
       <form method="POST" action="{{ route('inbox.unread', $open->id) }}">@csrf<button class="pf-knopf pf-kurz" type="submit" title="Als ungelesen markieren">{!! MV::icon('mail') !!}<span>Ungelesen</span></button></form>
-      <form method="POST" action="{{ route('inbox.archive', $open->id) }}">@csrf<button class="pf-knopf pf-kurz" type="submit" title="{{ $open->archived ? 'Zurück in den Posteingang' : 'Archivieren' }}">{!! MV::icon($open->archived ? 'inbox' : 'archive') !!}<span>{{ $open->archived ? 'Posteingang' : 'Archivieren' }}</span></button></form>
-      <form method="POST" action="{{ route('inbox.destroy', $open->id) }}" onsubmit="return confirm('Diese E-Mail löschen? Das lässt sich nicht rückgängig machen.')">@csrf @method('DELETE')<button class="pf-knopf pf-kurz" type="submit" title="Löschen">{!! MV::icon('trash') !!}<span>Löschen</span></button></form>
+      <form method="POST" action="{{ route('inbox.archive', $open->id) }}">@csrf{!! $keep !!}<button class="pf-knopf pf-kurz" type="submit" title="{{ $open->archived ? 'Zurück in den Posteingang' : 'Archivieren' }}">{!! MV::icon($open->archived ? 'inbox' : 'archive') !!}<span>{{ $open->archived ? 'Posteingang' : 'Archivieren' }}</span></button></form>
+      @if ($open->trashed_at)
+        <form method="POST" action="{{ route('inbox.trash', $open->id) }}">@csrf{!! $keep !!}<button class="pf-knopf pf-kurz" type="submit" title="Wiederherstellen">{!! MV::icon('undo') !!}<span>Wiederherstellen</span></button></form>
+        <form method="POST" action="{{ route('inbox.destroy', $open->id) }}" onsubmit="return confirm('Diese E-Mail endgültig löschen? Das lässt sich nicht rückgängig machen.')">@csrf @method('DELETE')<button class="pf-knopf pf-kurz pf-gefahr" type="submit" title="Endgültig löschen">{!! MV::icon('trash') !!}<span>Endgültig löschen</span></button></form>
+      @else
+        <form method="POST" action="{{ route('inbox.trash', $open->id) }}">@csrf{!! $keep !!}<button class="pf-knopf pf-kurz" type="submit" title="Löschen">{!! MV::icon('trash') !!}<span>Löschen</span></button></form>
+      @endif
     </div>
     <article class="pf-inhalt">
       <h2 class="pf-betreff">{{ $open->subject }}</h2>
@@ -367,6 +405,76 @@
     if (drop) drop.addEventListener('click', function (e) { if (changed && !confirm('Diesen Entwurf verwerfen?')) e.preventDefault(); else sending = true; });
     window.addEventListener('beforeunload', function (e) { if (changed && !sending) { e.preventDefault(); e.returnValue = ''; } });
   }
+  // Empfänger-Vorschläge wie Outlook: Bild, Name fett, Adresse grau; Pfeiltasten, Enter/Tab übernimmt, Esc schließt
+  var kj = document.getElementById('pf-kontakte');
+  var contacts = [];
+  try { contacts = kj ? JSON.parse(kj.textContent || '[]') : []; } catch (e) {}
+  var farben = ['#0f6cbd', '#c239b3', '#038387', '#8764b8', '#ca5010', '#498205', '#986f0b', '#d13438', '#5c2e91', '#00666d'];
+  var ini = function (k) {
+    var w = (k.n || k.e.split('@')[0]).replace(/[^0-9A-Za-zÀ-ÿ\s]+/g, ' ').trim().split(/\s+/);
+    return ((w[0] || '?').charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : '')).toUpperCase();
+  };
+  var farbe = function (k) { var h = 0; for (var i = 0; i < k.e.length; i++) h = (h * 31 + k.e.charCodeAt(i)) >>> 0; return farben[h % farben.length]; };
+  var mark = function (el, text, t) {
+    var i = t ? text.toLowerCase().indexOf(t) : -1;
+    if (i < 0) { el.textContent = text; return; }
+    el.appendChild(document.createTextNode(text.slice(0, i)));
+    var m = document.createElement('mark'); m.textContent = text.slice(i, i + t.length); el.appendChild(m);
+    el.appendChild(document.createTextNode(text.slice(i + t.length)));
+  };
+  if (contacts.length) document.querySelectorAll('input[data-empfaenger]').forEach(function (inp) {
+    var box = document.createElement('div');
+    box.className = 'pf-vorschlaege'; box.setAttribute('role', 'listbox'); box.hidden = true;
+    inp.parentNode.appendChild(box);
+    var hits = [], sel = 0, t = '';
+    var teile = function () { var v = inp.value, i = Math.max(v.lastIndexOf(','), v.lastIndexOf(';')); return { pre: v.slice(0, i + 1), t: v.slice(i + 1).trim().toLowerCase() }; };
+    var close = function () { box.hidden = true; hits = []; };
+    var show = function () {
+      box.textContent = '';
+      hits.forEach(function (k, i) {
+        var row = document.createElement('div');
+        row.className = 'pf-vs' + (i === sel ? ' aktiv' : ''); row.setAttribute('role', 'option');
+        var av = document.createElement('span'); av.className = 'pf-avatar'; av.style.setProperty('--av', farbe(k)); av.textContent = ini(k);
+        var tx = document.createElement('span'); tx.className = 'pf-vs-text';
+        var b = document.createElement('b'); mark(b, k.n || k.e, t);
+        var sm = document.createElement('small'); mark(sm, k.e, t);
+        tx.appendChild(b); if (k.n) tx.appendChild(sm); row.appendChild(av); row.appendChild(tx);
+        row.addEventListener('mousedown', function (e) { e.preventDefault(); pick(k); });
+        box.appendChild(row);
+      });
+      box.hidden = hits.length === 0;
+      var a = box.querySelector('.aktiv'); if (a && a.scrollIntoView) a.scrollIntoView({ block: 'nearest' });
+    };
+    var find = function () {
+      var p = teile(); t = p.t; hits = []; sel = 0;
+      if (t === '') return close();
+      var have = inp.value.toLowerCase();
+      for (var i = 0; i < contacts.length && hits.length < 8; i++) {
+        var k = contacts[i], n = (k.n || '').toLowerCase();
+        if (p.pre.toLowerCase().indexOf(k.e) >= 0) continue;
+        var treffer = k.e.indexOf(t) === 0 || n.indexOf(t) === 0 || n.indexOf(' ' + t) >= 0 || n.indexOf(',' + t) >= 0 || n.indexOf('-' + t) >= 0
+          || (t.length >= 3 && (k.e.indexOf(t) >= 0 || n.indexOf(t) >= 0));
+        if (treffer) hits.push(k);
+      }
+      show();
+    };
+    var pick = function (k) {
+      var p = teile();
+      inp.value = p.pre + (p.pre ? ' ' : '') + k.e + ', ';
+      close(); inp.focus();
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    inp.addEventListener('input', find);
+    inp.addEventListener('focus', find);
+    inp.addEventListener('blur', function () { setTimeout(close, 150); });
+    inp.addEventListener('keydown', function (e) {
+      if (box.hidden || !hits.length) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); sel = (sel + 1) % hits.length; show(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); sel = (sel - 1 + hits.length) % hits.length; show(); }
+      else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pick(hits[sel]); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(); }
+    });
+  });
   var active = document.querySelector('.pf-eintrag.aktiv');
   if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
 })();

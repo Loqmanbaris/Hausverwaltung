@@ -45,9 +45,14 @@ class PosteingangSelbsttest extends Command
             'Text lesen (Umlaute)' => ($m['text'] ?? '') === 'Grüße aus der Wohnung',
             'Anhang lesen' => ($m['attachments'][0]['name'] ?? '') === 'Rechnung März.pdf' && ($m['attachments'][0]['data'] ?? '') === '%PDF-1.4 Test',
             'HTML nur als Text' => trim($html) === 'Hallo Welt',
+            'Wie Outlook: Kennzeichnen und Gelöschte Elemente' => Schema::hasColumn('received_emails', 'flagged_at') && Schema::hasColumn('received_emails', 'trashed_at')
+                && Route::has('inbox.flag') && Route::has('inbox.trash') && (new \App\Models\ReceivedEmail(['trashed_at' => now()]))->folderKey() === 'papierkorb',
+            'Wie Outlook: Empfänger-Vorschläge' => class_exists(\App\Support\Mail\MailContacts::class),
+            'KI Text verbessern' => Route::has('ai.improve') && view()->exists('partials.ki-text') && isset(\App\Support\Ai\TextImprover::MODES['korrigieren']),
             'Abruf-Befehl' => array_key_exists('mail:abrufen', \Illuminate\Support\Facades\Artisan::all()),
         ];
         $this->line('Selbsttest Posteingang (E-Mail-Empfang)');
+        $this->line('  [INFO]   KI-Schlüssel (ANTHROPIC_API_KEY): '.(\App\Support\Ai\TextImprover::configured() ? 'vorhanden' : 'FEHLT – Knopf „✨ KI“ bleibt ausgeblendet'));
         $failed = 0;
         foreach ($checks as $label => $ok) {
             $failed += $ok ? 0 : 1;

@@ -2,6 +2,13 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## E-Mail wie Outlook (wie im Telemaster-Portal)
+1. Empfänger-Vorschläge: Beim Tippen in „An“ und „Cc“ erscheinen passende Kontakte mit Bild, Name und Adresse (Mieter, Eigentümer, Lieferanten, Benutzer, bisherige Absender und Empfänger). Pfeiltasten wählen, Enter/Tab übernimmt, Esc schließt.
+2. Löschen ohne Rückfrage: Papierkorb in der Liste (beim Darüberfahren) und im Lesebereich. Die E-Mail landet im neuen Ordner „Gelöschte Elemente“; dort „Wiederherstellen“ oder „Endgültig löschen“.
+3. Kennzeichnen 🚩 direkt in der Liste, gekennzeichnete Zeilen gelb, neuer Ordner „Gekennzeichnet“.
+4. „✨ KI“ an allen Textfeldern: Korrigieren, Umschreiben, Besser erklären, Kürzer, Rückgängig. Erscheint erst, wenn `ANTHROPIC_API_KEY` in der `.env` steht.
+Migration 2026_12_03_000001_add_flag_and_trash_to_received_emails. Selbsttest: posteingang:selbsttest
+
 ## Täglicher Lauf ohne IONOS-Web-Cronjob
 1. Der tägliche Lauf (Sicherung, OneDrive, Kontoabruf, Mieten, Erinnerungen) startet jetzt von selbst über den Server-Cronjob, der schon alle 5 Minuten `auto-deploy.sh` aufruft: neuer Befehl `taeglich:lauf --cron`, einmal am Tag ab 03:00. Nach einem Fehler oder Abbruch frühestens zwei Stunden später ein neuer Versuch.
 2. Die Cron-Adresse bleibt als Reserve. Ist heute schon gelaufen, macht sie nichts mehr (kein doppelter Kontoabruf).

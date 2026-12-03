@@ -23,10 +23,14 @@ Route::middleware([SecurityHeaders::class, 'auth', EnsureTwoFactor::class])->gro
     Route::get('/posteingang/{id}/inhalt', [InboxController::class, 'html'])->whereNumber('id')->name('inbox.html');
     Route::get('/posteingang/{id}/anhang/{n}', [InboxController::class, 'attachment'])->whereNumber(['id', 'n'])->name('inbox.attachment');
     Route::post('/posteingang/{id}/archiv', [InboxController::class, 'archive'])->whereNumber('id')->name('inbox.archive');
+    Route::post('/posteingang/{id}/loeschen', [InboxController::class, 'trash'])->whereNumber('id')->name('inbox.trash');
+    Route::post('/posteingang/{id}/kennzeichnen', [InboxController::class, 'flag'])->whereNumber('id')->name('inbox.flag');
     Route::delete('/posteingang/{id}', [InboxController::class, 'destroy'])->whereNumber('id')->name('inbox.destroy');
     Route::post('/posteingang/{id}/ungelesen', [InboxController::class, 'unread'])->whereNumber('id')->name('inbox.unread');
     Route::post('/posteingang/{id}/antworten', [InboxController::class, 'reply'])->whereNumber('id')->middleware('throttle:30,1')->name('inbox.reply');
     Route::get('/email/schreiben', [InboxController::class, 'write'])->name('mail.write');
+    // „✨ KI“ an Textfeldern: korrigieren, umschreiben, besser erklären, kürzen (App\Support\Ai\TextImprover, 03.12.2026)
+    Route::post('/ki/text-verbessern', [\App\Http\Controllers\AiTextController::class, 'improve'])->middleware('throttle:20,1')->name('ai.improve');
     Route::post('/email/schreiben', [InboxController::class, 'sendNew'])->middleware('throttle:30,1')->name('mail.write.send');
 });
 
