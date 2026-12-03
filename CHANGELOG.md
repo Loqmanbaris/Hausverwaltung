@@ -7,6 +7,7 @@ Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 2. „Rechnungen schreiben“ heißt jetzt „Rechnungen“.
 3. „Umsätze“ heißt jetzt „Umsätze und Belege“. „Belege“ und „E-Rechnung (Mieten)“ sind keine eigenen Menüpunkte mehr, sondern Reiter neben „Alle Umsätze“, „Eingänge zuordnen“ und „Ausgaben zuordnen“.
 4. „Übersicht“ steht nicht mehr im Menü. Dieselbe Seite öffnet ein Tipp aufs Logo.
+5. Seitenmenü am PC immer ausgeklappt: Knöpfe „« Menü einklappen“ und „☰“ entfernt. Ein früher eingeklapptes Menü erscheint wieder. Am Handy bleibt „☰ Menü“.
 Keine Migration.
 
 ## Zwei-Faktor abgeschaltet
