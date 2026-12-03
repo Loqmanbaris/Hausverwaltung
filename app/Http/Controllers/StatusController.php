@@ -67,16 +67,29 @@ class StatusController extends Controller
             $last = null;
         }
         if ($last === null) {
-            return ['label' => 'Täglicher Lauf (Cronjob)', 'state' => 'warn', 'value' => 'Noch nie gelaufen', 'hint' => 'Cronjob bei IONOS mit der Adresse unten anlegen (täglich, HTTP GET).'];
+            return ['label' => 'Täglicher Lauf (Cronjob)', 'state' => 'warn', 'value' => 'Noch nie gelaufen', 'hint' => 'Startet jeden Tag ab 03:00 über den Server-Cronjob (auto-deploy.sh).'];
         }
         $at = \Illuminate\Support\Carbon::parse($last);
         $old = $at->lt(now()->subHours(36));
+        try {
+            $fail = DB::table('audit_logs')->where('event', 'cron.failed')->where('created_at', '>', $at)->orderByDesc('created_at')->first();
+        } catch (\Throwable) {
+            $fail = null;
+        }
+        if ($fail !== null) {
+            return [
+                'label' => 'Täglicher Lauf (Cronjob)',
+                'state' => $old ? 'off' : 'warn',
+                'value' => 'Zuletzt erfolgreich '.$at->timezone('Europe/Berlin')->format('d.m.Y H:i'),
+                'hint' => 'Letzter Versuch am '.\Illuminate\Support\Carbon::parse($fail->created_at)->timezone('Europe/Berlin')->format('d.m.Y H:i').' fehlgeschlagen: '.\Illuminate\Support\Str::limit((string) ($fail->description ?? ''), 300),
+            ];
+        }
 
         return [
             'label' => 'Täglicher Lauf (Cronjob)',
             'state' => $old ? 'off' : 'ok',
             'value' => 'Zuletzt '.$at->timezone('Europe/Berlin')->format('d.m.Y H:i'),
-            'hint' => $old ? 'Seit mehr als 36 Stunden nicht gelaufen. Cronjob bei IONOS prüfen.' : '',
+            'hint' => $old ? 'Seit mehr als 36 Stunden nicht gelaufen. Läuft der Server-Cronjob für auto-deploy.sh noch?' : '',
         ];
     }
 

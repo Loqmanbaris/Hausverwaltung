@@ -26,6 +26,8 @@ for c in php8.4-cli /usr/bin/php8.4-cli; do
     timeout 120 "$c" artisan mail:abrufen --cron </dev/null >/dev/null 2>&1
     # Mein Tag: Erinnerungen aufs Handy, montags 07:30 Wochenüberblick
     timeout 60 "$c" artisan tag:takt </dev/null >/dev/null 2>&1
+    # Täglicher Lauf (Sicherung, Kontoabruf, Mieten, Erinnerungen): einmal am Tag ab 03:00, ohne IONOS-Web-Cronjob
+    timeout 900 "$c" artisan taeglich:lauf --cron </dev/null >/dev/null 2>&1
     break
   fi
 done

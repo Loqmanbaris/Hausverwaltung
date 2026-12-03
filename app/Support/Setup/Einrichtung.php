@@ -70,7 +70,7 @@ class Einrichtung
         }
         $out[] = self::item('System', 'Sicherung läuft', $lastBackup !== null && time() - $lastBackup < 2 * 86400, $lastBackup ? 'Die letzte Sicherung ist älter als zwei Tage – Cronjob prüfen.' : 'Es gibt noch keine Sicherung.', 'Letzte Sicherung: '.($lastBackup ? date('d.m.Y H:i', $lastBackup) : '–').'.', 'backups.index', 'Sicherungen');
         $lastCron = Schema::hasTable('audit_logs') ? DB::table('audit_logs')->where('event', 'cron.run')->max('created_at') : null;
-        $out[] = self::item('System', 'Täglicher Lauf (Cronjob)', $lastCron !== null && strtotime((string) $lastCron) > time() - 36 * 3600, $lastCron ? 'Seit mehr als 36 Stunden nicht gelaufen – Cronjob bei IONOS prüfen.' : 'Noch nie gelaufen – Cronjob bei IONOS mit der Adresse von der Statusseite anlegen.', 'Zuletzt gelaufen: '.($lastCron ? date('d.m.Y H:i', strtotime((string) $lastCron)) : '–').'.', 'status', 'Status');
+        $out[] = self::item('System', 'Täglicher Lauf (Cronjob)', $lastCron !== null && strtotime((string) $lastCron) > time() - 36 * 3600, $lastCron ? 'Seit mehr als 36 Stunden nicht gelaufen – Grund steht auf der Statusseite.' : 'Noch nie gelaufen – startet jeden Tag ab 03:00 über den Server-Cronjob (auto-deploy.sh).', 'Zuletzt gelaufen: '.($lastCron ? date('d.m.Y H:i', strtotime((string) $lastCron)) : '–').'.', 'status', 'Status');
 
         // Stammdaten
         $owners = self::count('owners');

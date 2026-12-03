@@ -20,6 +20,11 @@ class CronController extends Controller
             abort(404);
         }
 
+        // Läuft schon über auto-deploy.sh (taeglich:lauf); nicht zweimal am Tag
+        if (\Illuminate\Support\Facades\DB::table('audit_logs')->where('event', 'cron.run')->where('created_at', '>=', now()->startOfDay())->exists()) {
+            return response("OK\nHeute schon gelaufen.", 200, ['Content-Type' => 'text/plain; charset=utf-8']);
+        }
+
         @set_time_limit(300);
         ignore_user_abort(true);
 
