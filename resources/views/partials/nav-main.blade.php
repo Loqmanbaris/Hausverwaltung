@@ -15,7 +15,7 @@
   $groups = [
       '' => [
           ['Mein Tag', 'tag.index', ['tag.*'], $badge['day'] ?? 0, false],
-          ['Übersicht', 'dashboard', ['dashboard', 'dashboard.*'], 0, false],
+          // „Übersicht“ seit 03.12.2026 nicht mehr im Menü: dieselbe Seite öffnet ein Tipp aufs Logo (Wunsch Inhaber)
           ['E-Mails', 'inbox.index', ['inbox.*', 'mail.index', 'mail.compose', 'mail.write'], $badge['mail'] ?? 0, false],
       ],
       // Alles rund ums Geld steht gesammelt unter „Buchhaltung“ (bis 03.12.2026 „Finanzen“, Wunsch Inhaber)
