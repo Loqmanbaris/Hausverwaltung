@@ -7,6 +7,15 @@ Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 2. Die Cron-Adresse bleibt als Reserve. Ist heute schon gelaufen, macht sie nichts mehr (kein doppelter Kontoabruf).
 3. Statusseite: Ist der letzte Versuch fehlgeschlagen, steht dort die Fehlermeldung statt nur „nicht gelaufen“.
 
+## Zahlungen zu Rechnungen (Ablauf wie bei LexOffice)
+1. Umsätze → „Eingänge zuordnen“: Zu jeder Gutschrift schlägt das CRM passende offene Rechnungen vor (Rechnungsnummer im Verwendungszweck, Betrag = offener Betrag, Name des Kunden). Ein Tipp ordnet zu, sichere Vorschläge sind grün markiert.
+2. „Rechnung(en) zuordnen …“: eine Gutschrift auf mehrere Rechnungen verteilen oder nur einen Teil zuordnen. Der Rest bleibt beim Umsatz offen (z. B. für Miete).
+3. Rechnung: neuer Bereich „Zahlungen“ mit allen Zahlungen (Kontoumsatz oder von Hand), bezahlt und offen. Teilzahlungen möglich. „Passende Kontoumsätze“ mit Zuordnen-Knopf, „Zahlung von Hand erfassen“ (bar, Verrechnung). Zahlung entfernen macht den Betrag beim Umsatz wieder offen.
+4. Rechnungsliste: Zahlstatus (Offen, Teilweise bezahlt, Überfällig, Bezahlt), offener Betrag, Fälligkeit, Reiter und Summen „Offene Posten“ und „überfällig“.
+5. „Als bezahlt markieren“ erfasst den offenen Rest als Zahlung von Hand. Bisher von Hand bezahlte Rechnungen bekommen bei der Migration eine solche Zahlung.
+6. „Zurücksetzen“ eines Umsatzes nimmt auch Rechnungszahlungen zurück. Ein Kontoauszug mit Rechnungszahlungen kann nicht gelöscht werden.
+Migration 2026_11_27_000001_create_invoice_payments. Selbsttest: zahlung:selbsttest
+
 ## Rechnung erstellen: Nächte aus dem Zeitraum, Einleitungstext
 1. Wird bei einer Position ein Zeitraum gewählt, steht die Zahl der Nächte (bis minus von) gleich als Anzahl da, Einheit „Tag“. Die Anzahl lässt sich danach von Hand ändern.
 2. Neue Positionen haben als Einheit „Tag“.

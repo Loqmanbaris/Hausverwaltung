@@ -32,6 +32,70 @@ class Invoice extends Model
         return $this->hasMany(InvoiceLine::class)->orderBy('pos')->orderBy('id');
     }
 
+    /** Zahlungen (aus Kontoumsätzen oder von Hand), älteste zuerst. */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(InvoicePayment::class)->orderBy('paid_on')->orderBy('id');
+    }
+
+    /** Kann bezahlt werden: festgeschriebene oder versendete Rechnung (keine Gutschrift, kein Entwurf, nicht storniert). */
+    public function isPayable(): bool
+    {
+        return $this->type === '380' && $this->number !== null && in_array($this->status, ['festgeschrieben', 'versendet'], true);
+    }
+
+    /** Bezahlte Summe in Euro. */
+    public function paidAmount(): float
+    {
+        try {
+            $sum = $this->relationLoaded('payments') ? (float) $this->payments->sum('amount') : (float) $this->payments()->sum('amount');
+        } catch (\Throwable) {
+            $sum = $this->paid_on !== null ? (float) $this->gross : 0.0;   // vor der Migration
+        }
+
+        return round($sum, 2);
+    }
+
+    /** Offener Betrag in Euro (0 bei Entwürfen, Gutschriften und stornierten Rechnungen). */
+    public function openAmount(): float
+    {
+        return $this->isPayable() ? max(0.0, round((float) $this->gross - $this->paidAmount(), 2)) : 0.0;
+    }
+
+    /** Zahlstatus: entwurf | gutschrift | storniert | bezahlt | teilbezahlt | ueberfaellig | offen */
+    public function payState(?string $today = null): string
+    {
+        if ($this->isDraft()) {
+            return 'entwurf';
+        }
+        if ($this->isCredit()) {
+            return 'gutschrift';
+        }
+        if ($this->status === 'storniert') {
+            return 'storniert';
+        }
+        $open = $this->openAmount();
+        if ($open <= 0.004) {
+            return 'bezahlt';
+        }
+        if ($this->paidAmount() > 0.004) {
+            return 'teilbezahlt';
+        }
+        $today ??= date('Y-m-d');
+
+        return $this->due_on !== null && $this->due_on->format('Y-m-d') < $today ? 'ueberfaellig' : 'offen';
+    }
+
+    public const PAY_STATES = [
+        'entwurf' => 'Entwurf', 'gutschrift' => 'Gutschrift', 'storniert' => 'Storniert', 'bezahlt' => 'Bezahlt',
+        'teilbezahlt' => 'Teilweise bezahlt', 'ueberfaellig' => 'Überfällig', 'offen' => 'Offen',
+    ];
+
+    public function payStateLabel(?string $today = null): string
+    {
+        return self::PAY_STATES[$this->payState($today)];
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(InvoiceCustomer::class, 'customer_id');

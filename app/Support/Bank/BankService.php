@@ -379,7 +379,7 @@ class BankService
 
     public static function ignore(BankTransaction $tx, string $note): void
     {
-        if ($tx->payments()->exists() || self::hasItems($tx)) {
+        if ($tx->payments()->exists() || self::hasItems($tx) || \App\Support\Rechnung\Zahlungen::sumForTransaction((int) $tx->id) > 0) {
             throw new BankImportException('Zu diesem Umsatz sind schon Zahlungen zugeordnet. Bitte zuerst „Zurücksetzen“.');
         }
         $tx->update(['status' => 'ignoriert', 'status_note' => mb_substr($note !== '' ? $note : 'keine Miete', 0, 190)]);
@@ -392,6 +392,7 @@ class BankService
         $leases = [];
         DB::transaction(function () use ($tx, &$leases) {
             DB::table('bank_transaction_receipts')->where('bank_transaction_id', $tx->id)->delete();
+            \App\Support\Rechnung\Zahlungen::removeForTransaction($tx);
             if (self::hasItems($tx)) {
                 foreach ($tx->items()->get() as $item) {
                     self::dropDepositEntry($item);
@@ -431,14 +432,15 @@ class BankService
         if (abs($amount) < 0.005) {
             throw new BankImportException('Der Betrag darf nicht 0 sein.');
         }
-        $assigned = (float) $tx->payments()->sum('amount') + (self::hasItems($tx) ? (float) $tx->items()->sum('amount') : 0.0);
+        $assigned = (float) $tx->payments()->sum('amount') + (self::hasItems($tx) ? (float) $tx->items()->sum('amount') : 0.0)
+            + \App\Support\Rechnung\Zahlungen::sumForTransaction((int) $tx->id);
         $linked = (float) DB::table('bank_transaction_receipts')->where('bank_transaction_id', $tx->id)->sum('amount');
         $loan = \Illuminate\Support\Facades\Schema::hasTable('loan_events') && DB::table('loan_events')->where('bank_transaction_id', $tx->id)->exists();
         $amountChanged = number_format($amount, 2, '.', '') !== number_format((float) $tx->amount, 2, '.', '');
         $dateChanged = $data['booking_date'] !== $tx->booking_date->format('Y-m-d');
 
         if ($assigned > 0.004 && ($amount < 0 || $amount - $assigned < -0.004)) {
-            throw new BankImportException('Davon sind schon '.Money::format($assigned).' Mietverträgen zugeordnet. Der Betrag muss mindestens so hoch sein, oder du nimmst zuerst Zuordnungen zurück.');
+            throw new BankImportException('Davon sind schon '.Money::format($assigned).' zugeordnet (Mieten oder Rechnungen). Der Betrag muss mindestens so hoch sein, oder du nimmst zuerst Zuordnungen zurück.');
         }
         if ($linked > 0.004 && ($amount > 0 || abs($amount) - $linked < -0.004)) {
             throw new BankImportException('Davon sind schon '.Money::format($linked).' mit Belegen verknüpft. Der Betrag muss mindestens so hoch sein, oder du nimmst zuerst die Belegzuordnung zurück.');
@@ -462,7 +464,8 @@ class BankService
                 'booking_text' => $data['booking_text'] !== null && trim($data['booking_text']) !== '' ? mb_substr(trim($data['booking_text']), 0, 190) : null,
             ];
             // Vorzeichen gewechselt und noch nichts zugeordnet: Gutschrift ↔ Abbuchung
-            if ($amount < 0 && in_array($tx->status, ['offen', 'teilweise', 'zugeordnet'], true) && ! $tx->payments()->exists() && ! self::hasItems($tx)) {
+            if ($amount < 0 && in_array($tx->status, ['offen', 'teilweise', 'zugeordnet'], true) && ! $tx->payments()->exists() && ! self::hasItems($tx)
+                && \App\Support\Rechnung\Zahlungen::sumForTransaction((int) $tx->id) <= 0) {
                 $values['status'] = 'ausgabe';
                 $values['status_note'] = null;
             } elseif ($amount > 0 && $tx->status === 'ausgabe') {
@@ -505,7 +508,8 @@ class BankService
             throw new BankImportException('Der Mietvertrag gehört zu einem anderen Eigentümer als das Konto.');
         }
         $value = (float) $amount;
-        $max = round((float) $tx->amount - (float) $tx->payments()->where('id', '!=', $payment->id)->sum('amount') - (self::hasItems($tx) ? (float) $tx->items()->sum('amount') : 0.0), 2);
+        $max = round((float) $tx->amount - (float) $tx->payments()->where('id', '!=', $payment->id)->sum('amount') - (self::hasItems($tx) ? (float) $tx->items()->sum('amount') : 0.0)
+            - \App\Support\Rechnung\Zahlungen::sumForTransaction((int) $tx->id), 2);
         if ($value <= 0 || $value - $max > 0.004) {
             throw new BankImportException('Der Betrag muss größer als 0 und höchstens '.Money::format($max).' sein.');
         }

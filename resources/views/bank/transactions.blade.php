@@ -89,10 +89,16 @@
         <div class="sd-muted">{{ $it->kindLabel() }}: {{ Money::format($it->amount) }}@if ($it->lease) an <a href="{{ route('leases.show', $it->lease_id) }}">{{ $it->lease->unit?->label }} – {{ $it->lease->tenant?->display_name }}</a>@endif{{ $it->note ? ' · '.$it->note : '' }}</div>
       @endforeach
     @endif
+    @if ($tx->relationLoaded('invoicePayments'))
+      @foreach ($tx->invoicePayments as $ip)
+        <div class="sd-muted">Rechnung: {{ Money::format($ip->amount) }} an <a href="{{ route('invoices.show', $ip->invoice_id) }}">{{ $ip->invoice?->number }} – {{ ((array) $ip->invoice?->buyer)['name'] ?? '' }}</a></div>
+      @endforeach
+    @endif
     @if ($tx->status === 'ignoriert')<div class="sd-muted">keine Miete{{ $tx->status_note ? ': '.$tx->status_note : '' }}</div>@endif
 
     @if (in_array($tx->status, ['offen', 'teilweise'], true))
       @php($remaining = $tx->remaining())
+      @include('bank.invoice-assign')
       @if ($best)
         <div class="bk-sug">
           @if ($r['sure'])<span class="bk-sure">sicher</span>@else Vorschlag:@endif

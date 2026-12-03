@@ -17,8 +17,10 @@
   <div class="sd-actions"><a class="sd-btn sec" href="{{ route('invoices.index') }}">Zur Liste</a></div>
 </div>
 @if ($errors->has('finalize'))<div class="alert error" style="white-space:pre-line">{{ $errors->first('finalize') }}</div>@endif
+@if ($errors->has('payment'))<div class="alert error">{{ $errors->first('payment') }}</div>@endif
+@if ($errors->has('tx'))<div class="alert error">{{ $errors->first('tx') }}</div>@endif
 @if ($errors->has('mail'))<div class="alert error">{{ $errors->first('mail') }}</div>@endif
-<p class="sd-muted">Status: <strong>{{ $inv->statusLabel() }}</strong>@if ($inv->paid_on) · bezahlt am {{ $de($inv->paid_on) }}@endif @if ($original) · Gutschrift zu <a href="{{ route('invoices.show', $original) }}">{{ $original->number }}</a>@endif @if ($credit) · storniert durch <a href="{{ route('invoices.show', $credit) }}">{{ $credit->number }}</a>@endif</p>
+<p class="sd-muted">Status: <strong>{{ $inv->statusLabel() }}</strong>@if ($inv->isPayable()) · <strong>{{ $inv->payStateLabel() }}</strong>@endif @if ($inv->paid_on) · bezahlt am {{ $de($inv->paid_on) }}@elseif ($inv->isPayable() && $inv->paidAmount() > 0.004) · offen {{ $eur(round($inv->openAmount() * 100)) }}@endif @if ($original) · Gutschrift zu <a href="{{ route('invoices.show', $original) }}">{{ $original->number }}</a>@endif @if ($credit) · storniert durch <a href="{{ route('invoices.show', $credit) }}">{{ $credit->number }}</a>@endif</p>
 
 @if ($inv->isDraft())
   @if (count($problems) > 0)
@@ -51,6 +53,62 @@
   @if ($inv->note)<p style="margin-bottom:0">{{ $inv->note }}</p>@endif
 </div>
 
+@if ($paymentsReady && ! $inv->isDraft() && ! $inv->isCredit())
+  @php($open = $inv->openAmount())
+  <div class="sd-card" id="zahlungen">
+    <h2 style="margin-top:0">Zahlungen</h2>
+    <p style="margin-top:0">Rechnungsbetrag {{ $eur(round((float) $inv->gross * 100)) }} · bezahlt <strong>{{ $eur(round($inv->paidAmount() * 100)) }}</strong> · offen <strong style="{{ $open > 0.004 ? 'color:var(--danger)' : '' }}">{{ $eur(round($open * 100)) }}</strong></p>
+    @if ($inv->payments->isNotEmpty())
+      <table style="width:100%">
+        <thead><tr><th>Datum</th><th>Herkunft</th><th style="text-align:right">Betrag</th><th></th></tr></thead>
+        <tbody>
+          @foreach ($inv->payments as $p)
+            <tr>
+              <td>{{ $p->paid_on->format('d.m.Y') }}</td>
+              <td>@if ($p->transaction)<a href="{{ route('bank.edit', $p->bank_transaction_id) }}">Kontoumsatz: {{ $p->transaction->counterparty_name ?: '–' }}</a>@else {{ $p->sourceLabel() }}@endif @if ($p->note && ! $p->transaction)<span class="sd-muted"> · {{ $p->note }}</span>@endif</td>
+              <td style="text-align:right">{{ number_format((float) $p->amount, 2, ',', '.') }} €</td>
+              <td style="text-align:right"><form method="POST" action="{{ route('invoices.payments.destroy', [$inv, $p]) }}" style="display:inline" onsubmit="return confirm('Zahlung entfernen?{{ $p->bank_transaction_id ? ' Der Betrag ist danach beim Kontoumsatz wieder offen.' : '' }}')">@csrf @method('DELETE')<button class="sd-btn sec small" type="submit">Entfernen</button></form></td>
+            </tr>
+          @endforeach
+        </tbody>
+      </table>
+    @else
+      <p class="sd-muted">Noch keine Zahlung.</p>
+    @endif
+
+    @if ($inv->isPayable() && $open > 0.004)
+      @if (count($matches) > 0)
+        <h3 style="margin:1rem 0 .4rem">Passende Kontoumsätze</h3>
+        @foreach ($matches as $m)
+          @php($t = $m['tx'])
+          @php($amt = min($open, $t->remaining()))
+          <div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:.5rem;padding:.5rem .7rem;margin:0 0 .4rem">
+            <span><strong>{{ $t->booking_date->format('d.m.Y') }} · {{ number_format((float) $t->amount, 2, ',', '.') }} €</strong> · {{ $t->counterparty_name ?: '–' }}
+              @if ($t->purpose)<br><span class="sd-muted">{{ \Illuminate\Support\Str::limit($t->purpose, 120) }}</span>@endif
+              <br><span class="sd-muted">{{ implode(', ', $m['reasons']) }}</span></span>
+            <form method="POST" action="{{ route('bank.invoices.assign', $t) }}" style="margin:0">
+              @csrf
+              <input type="hidden" name="ziel" value="rechnung"><input type="hidden" name="invoice" value="{{ $inv->id }}">
+              <input type="hidden" name="alloc[{{ $inv->id }}]" value="{{ number_format($amt, 2, ',', '') }}">
+              <button class="sd-btn small" type="submit">{{ number_format($amt, 2, ',', '.') }} € zuordnen</button>
+            </form>
+          </div>
+        @endforeach
+      @endif
+      <details style="margin-top:.8rem">
+        <summary style="cursor:pointer">Zahlung von Hand erfassen (bar, Verrechnung, anderes Konto)</summary>
+        <form method="POST" action="{{ route('invoices.payments.store', $inv) }}" style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.5rem">
+          @csrf
+          <input name="paid_on" type="date" required value="{{ old('paid_on', date('Y-m-d')) }}" style="padding:.45rem;border:1px solid var(--line-strong);border-radius:.5rem;font:inherit">
+          <input name="amount" inputmode="decimal" required value="{{ old('amount', number_format($open, 2, ',', '')) }}" style="width:8rem;text-align:right;padding:.45rem;border:1px solid var(--line-strong);border-radius:.5rem;font:inherit" aria-label="Betrag">
+          <input name="note" maxlength="190" value="{{ old('note') }}" placeholder="Notiz, z. B. bar erhalten" style="flex:1 1 12rem;padding:.45rem;border:1px solid var(--line-strong);border-radius:.5rem;font:inherit">
+          <button class="sd-btn small" type="submit">Erfassen</button>
+        </form>
+      </details>
+    @endif
+  </div>
+@endif
+
 <div class="sd-card">
   <h2 style="margin-top:0">Aktionen</h2>
   @if ($inv->isDraft())
@@ -73,7 +131,9 @@
       <a class="sd-btn sec" href="{{ route('invoices.view', $inv) }}" target="_blank" rel="noopener">Ansicht / Drucken</a>
       @if ($inv->xml)<a class="sd-btn sec" href="{{ route('invoices.xml', $inv) }}">E-Rechnung (XML)</a>@endif
       @unless ($inv->isCredit())
-        <form method="POST" action="{{ route('invoices.paid', $inv) }}" style="display:inline">@csrf<button class="sd-btn sec" type="submit">{{ $inv->paid_on ? 'Wieder als offen markieren' : 'Als bezahlt markieren' }}</button></form>
+        @if ($inv->isPayable() || $inv->paid_on)
+          <form method="POST" action="{{ route('invoices.paid', $inv) }}" style="display:inline">@csrf<button class="sd-btn sec" type="submit">{{ $inv->openAmount() > 0.004 ? 'Als bezahlt markieren' : 'Wieder als offen markieren' }}</button></form>
+        @endif
       @endunless
       @if ($inv->status === 'festgeschrieben')<form method="POST" action="{{ route('invoices.sent', $inv) }}" style="display:inline">@csrf<button class="sd-btn sec" type="submit">Als versendet markieren</button></form>@endif
       @if (! $inv->isCredit() && $inv->status !== 'storniert')

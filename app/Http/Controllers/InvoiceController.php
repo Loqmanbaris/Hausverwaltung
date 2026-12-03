@@ -11,6 +11,7 @@ use App\Support\Rechnung\Aussteller;
 use App\Support\Rechnung\Berechnung;
 use App\Support\Rechnung\Fakturierung;
 use App\Support\Rechnung\Pflicht;
+use App\Support\Rechnung\Zahlungen;
 use App\Support\Settings;
 use Illuminate\Http\Request;
 use RuntimeException;
@@ -20,11 +21,28 @@ class InvoiceController extends Controller
 {
     public function index(Request $request)
     {
-        $invoices = Invoice::query()->orderByRaw('case when number is null then 0 else 1 end')->orderByDesc('issued_on')->orderByDesc('id')->limit(300)->get();
-        $open = $invoices->filter(fn ($i) => $i->type === '380' && in_array($i->status, ['festgeschrieben', 'versendet'], true) && $i->paid_on === null);
+        $ready = Zahlungen::ready();
+        $all = Invoice::query()->when($ready, fn ($q) => $q->with('payments'))
+            ->orderByRaw('case when number is null then 0 else 1 end')->orderByDesc('issued_on')->orderByDesc('id')->limit(500)->get();
+        $today = date('Y-m-d');
+        $open = $all->filter(fn (Invoice $i) => $i->openAmount() > 0.004);
+        $overdue = $open->filter(fn (Invoice $i) => $i->due_on !== null && $i->due_on->format('Y-m-d') < $today);
+        $tab = (string) $request->query('stand', 'alle');
+        $tabs = [
+            'alle' => ['Alle', $all],
+            'entwurf' => ['Entwürfe', $all->filter(fn (Invoice $i) => $i->isDraft())],
+            'offen' => ['Offen', $open],
+            'ueberfaellig' => ['Überfällig', $overdue],
+            'bezahlt' => ['Bezahlt', $all->filter(fn (Invoice $i) => $i->payState($today) === 'bezahlt')],
+        ];
+        if (! isset($tabs[$tab])) {
+            $tab = 'alle';
+        }
 
         return view('invoices.index', [
-            'invoices' => $invoices, 'issues' => Aussteller::issues(), 'openSum' => (float) $open->sum('gross'), 'openCount' => $open->count(),
+            'invoices' => $tabs[$tab][1]->values(), 'tabs' => $tabs, 'tab' => $tab, 'today' => $today, 'issues' => Aussteller::issues(),
+            'openSum' => (float) $open->sum(fn (Invoice $i) => $i->openAmount()), 'openCount' => $open->count(),
+            'overdueSum' => (float) $overdue->sum(fn (Invoice $i) => $i->openAmount()), 'overdueCount' => $overdue->count(),
         ]);
     }
 
@@ -78,8 +96,21 @@ class InvoiceController extends Controller
         $invoice->load('lines');
         $seller = $invoice->seller ?: Aussteller::snapshot();
 
+        // Zahlungen und passende Kontoumsätze (offene Gutschriften der letzten 12 Monate)
+        $matches = [];
+        if (Zahlungen::ready()) {
+            $invoice->load('payments.transaction');
+            if ($invoice->openAmount() > 0.004) {
+                $since = date('Y-m-d', strtotime(($invoice->issued_on?->format('Y-m-d') ?? date('Y-m-d')).' -30 days'));
+                $txs = \App\Models\BankTransaction::query()->whereIn('status', ['offen', 'teilweise'])->where('amount', '>', 0)
+                    ->where('booking_date', '>=', max($since, date('Y-m-d', strtotime('-12 months'))))->with('invoicePayments')->orderByDesc('booking_date')->limit(500)->get();
+                $matches = \App\Support\Rechnung\ZahlungMatcher::forInvoice($invoice, $txs);
+            }
+        }
+
         return view('invoices.show', [
             'inv' => $invoice, 'sum' => Fakturierung::totals($invoice), 'seller' => $seller,
+            'matches' => $matches, 'paymentsReady' => Zahlungen::ready(),
             'problems' => $invoice->isDraft() ? Pflicht::check($invoice, $seller, date('Y-m-d')) : [],
             'original' => $invoice->original_id ? Invoice::query()->find($invoice->original_id) : null,
             'credit' => $invoice->isCredit() ? null : Invoice::query()->where('original_id', $invoice->id)->first(),
@@ -118,12 +149,16 @@ class InvoiceController extends Controller
         return redirect()->route('invoices.show', $c)->with('status', 'Die Gutschrift '.$c->number.' ist erstellt. Die Rechnung '.$invoice->number.' gilt als storniert.');
     }
 
-    public function paid(Invoice $invoice)
+    public function paid(Request $request, Invoice $invoice)
     {
         abort_if($invoice->number === null || $invoice->isCredit(), 404);
-        Fakturierung::togglePaid($invoice);
+        try {
+            $msg = Zahlungen::togglePaid($invoice, $request->user());
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['payment' => $e->getMessage()]);
+        }
 
-        return back()->with('status', $invoice->paid_on === null ? 'Als offen markiert.' : 'Als bezahlt markiert.');
+        return back()->with('status', $msg);
     }
 
     public function sent(Invoice $invoice)
