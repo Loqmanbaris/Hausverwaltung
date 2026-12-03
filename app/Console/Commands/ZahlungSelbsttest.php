@@ -44,6 +44,12 @@ class ZahlungSelbsttest extends Command
             'Zahlstatus' => $draft->payState() === 'entwurf' && $credit->payState() === 'gutschrift' && $openInv->payState('2026-12-03') === 'ueberfaellig'
                 && $openInv->payState('2026-10-01') === 'offen' && $partInv->payState() === 'teilbezahlt' && abs($partInv->openAmount() - 60.0) < 0.001
                 && $paidInv->payState() === 'bezahlt' && $paidInv->openAmount() === 0.0 && $credit->openAmount() === 0.0,
+            'Alle Umsätze (Liste und Zuordnung)' => Route::has('bank.list') && view()->exists('bank.list') && view()->exists('bank.credit-body') && view()->exists('bank.debit-body')
+                && \App\Support\Bank\Ruecksprung::target(\Illuminate\Http\Request::create('/', 'POST', ['zurueck' => 'https://fremd.example/x'])) === null,
+            'Zeitraum Jahr, Quartal, Monat' => \App\Http\Controllers\BankController::period('2026') === ['2026-01-01', '2026-12-31', '2026']
+                && \App\Http\Controllers\BankController::period('2026-Q1') === ['2026-01-01', '2026-03-31', '2026-Q1']
+                && \App\Http\Controllers\BankController::period('2024-02') === ['2024-02-01', '2024-02-29', '2024-02']
+                && \App\Http\Controllers\BankController::period('x') === [null, null, ''],
             'Seiten' => Route::has('bank.invoices.assign') && Route::has('invoices.payments.store') && Route::has('invoices.payments.destroy'),
             'Ansichten' => view()->exists('bank.invoice-assign') && view()->exists('invoices.index') && view()->exists('invoices.show'),
         ];

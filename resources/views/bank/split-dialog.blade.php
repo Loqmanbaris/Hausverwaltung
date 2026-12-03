@@ -12,7 +12,7 @@
 <dialog class="sp-dlg" id="aufteilen-{{ $tx->id }}" data-max="{{ number_format($remaining, 2, '.', '') }}">
   <form method="POST" action="{{ route('bank.split', $tx) }}" class="sp-form">
     @csrf
-    <input type="hidden" name="stand" value="{{ $state }}"><input type="hidden" name="konto" value="{{ $accountId ?: '' }}">
+    <input type="hidden" name="stand" value="{{ $state }}"><input type="hidden" name="konto" value="{{ $accountId ?: '' }}">@include('bank.ruecksprung-feld')
     <div class="sp-head">
       <div><strong>Gutschrift aufteilen</strong><br><span class="sd-muted">{{ $tx->counterparty_name ?: '–' }} · {{ $tx->booking_date->format('d.m.Y') }} · offen {{ Money::format($remaining) }}</span></div>
       <button type="button" class="sp-x" data-sp-close aria-label="Schließen">✕</button>

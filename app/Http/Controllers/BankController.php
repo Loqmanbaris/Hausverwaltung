@@ -109,14 +109,34 @@ class BankController extends Controller
 
         $txs = $query->orderByDesc('booking_date')->orderByDesc('id')->limit(300)->get();
 
-        // Vorschläge und Auswahl der Verträge je Eigentümer
+        [$rows, $leaseOptions] = $this->creditRows($txs, $openInvoices);
+        $sureCount = count(array_filter($rows, fn ($r) => $r['sure'] && $r['tx']->status === 'offen'));
+
+        $accounts = OwnerBankAccount::query()->whereIn('owner_id', $ownerIds)->with('owner')->get();
+        $counts = Monatsfilter::apply(BankTransaction::query()->whereIn('owner_id', $ownerIds), $month)
+            ->when($accountId > 0, fn ($q) => $q->where('owner_bank_account_id', $accountId))
+            ->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
+        $months = Monatsfilter::options($ownerIds, $month);
+
+        return view('bank.transactions', compact('rows', 'leaseOptions', 'state', 'accountId', 'accounts', 'counts', 'sureCount', 'month', 'months', 'openInvoices'));
+    }
+
+    /**
+     * Vorschläge (Mietverträge, Rechnungen) und Vertragsauswahl je Gutschrift. Auch für „Alle Umsätze“.
+     *
+     * @param  \Illuminate\Support\Collection<int, BankTransaction>  $txs
+     * @return array{0: array<int, array>, 1: array<int, mixed>}
+     */
+    private function creditRows($txs, $openInvoices): array
+    {
         $rows = [];
         $leaseOptions = [];
         $dataCache = [];
         foreach ($txs as $tx) {
             $suggestions = [];
             $sure = false;
-            if (in_array($tx->status, ['offen', 'teilweise'], true)) {
+            $open = in_array($tx->status, ['offen', 'teilweise'], true);
+            if ($open) {
                 $key = $tx->owner_id.'|'.$tx->booking_date->format('Y-m');
                 $dataCache[$key] ??= BankMatcher::leaseData((int) $tx->owner_id, $tx->booking_date->format('Y-m-15'));
                 $suggestions = array_values(array_filter(BankMatcher::suggestions($tx, $dataCache[$key]), fn ($s) => $s['score'] >= BankMatcher::MIN));
@@ -127,27 +147,138 @@ class BankController extends Controller
                 $leaseOptions[$tx->owner_id] ??= Lease::query()->where('owner_id', $tx->owner_id)->with(['unit.property', 'tenant'])->get()
                     ->sortBy(fn ($l) => [$l->unit?->property?->name, $l->unit?->label, $l->start_date->format('Y-m-d')])->values();
             }
-            $invoiceSuggestions = $openInvoices->isNotEmpty() && in_array($tx->status, ['offen', 'teilweise'], true) && (float) $tx->amount > 0
+            $invoiceSuggestions = $openInvoices->isNotEmpty() && $open && (float) $tx->amount > 0
                 ? \App\Support\Rechnung\ZahlungMatcher::forTransaction($tx, $openInvoices) : [];
+            // Ein sicherer Rechnungs-Vorschlag geht vor: dann keinen Mietvertrag automatisch übernehmen
+            if ($sure && ($invoiceSuggestions[0]['score'] ?? 0) >= \App\Support\Rechnung\ZahlungMatcher::SURE) {
+                $sure = false;
+            }
             $rows[] = ['tx' => $tx, 'suggestions' => $suggestions, 'sure' => $sure, 'invoices' => $invoiceSuggestions];
         }
 
-        // Ein sicherer Rechnungs-Vorschlag geht vor: dann keinen Mietvertrag automatisch übernehmen
-        foreach ($rows as &$r) {
-            if ($r['sure'] && ($r['invoices'][0]['score'] ?? 0) >= \App\Support\Rechnung\ZahlungMatcher::SURE) {
-                $r['sure'] = false;
+        return [$rows, $leaseOptions];
+    }
+
+    /**
+     * „Umsätze“ als Liste wie in Buchhaltungsprogrammen: oben „Vorschläge prüfen“, „Umsätze zuordnen“, „Alle Umsätze“,
+     * darunter Filter und die Tabelle mit Spalte „Zuordnung“. Ein Tipp auf einen Umsatz öffnet rechts die Zuordnung.
+     */
+    public function all(Request $request)
+    {
+        $ownerIds = $this->visibleOwnerIds();
+        $accountId = (int) $request->query('konto');
+        [$from, $to, $period] = self::period((string) $request->query('zeitraum', ''));
+        $mode = in_array($request->query('ansicht'), ['vorschlaege', 'offen'], true) ? (string) $request->query('ansicht') : 'alle';
+        $types = ['ein' => 'Positive Umsätze', 'aus' => 'Negative Umsätze', 'zugeordnet' => 'Zugeordnete Umsätze', 'teilweise' => 'Teilzugeordnete Umsätze', 'ausgeblendet' => 'Ausgeblendete Umsätze'];
+        $dir = array_key_exists((string) $request->query('typ'), $types) ? (string) $request->query('typ') : 'alle';
+        $q = trim(mb_substr((string) $request->query('suche', ''), 0, 60));
+        $withInvoices = $this->me()->isAdmin() && \App\Support\Rechnung\Zahlungen::ready();
+        $openStates = ['offen', 'teilweise', 'ausgabe'];
+
+        $query = BankTransaction::query()->whereIn('owner_id', $ownerIds)
+            ->when($from !== null, fn ($x) => $x->whereBetween('booking_date', [$from, $to]))
+            ->when($accountId > 0, fn ($x) => $x->where('owner_bank_account_id', $accountId))
+            ->when($dir === 'ein', fn ($x) => $x->where('amount', '>', 0))
+            ->when($dir === 'aus', fn ($x) => $x->where('amount', '<', 0))
+            ->when($dir === 'zugeordnet', fn ($x) => $x->whereIn('status', ['zugeordnet', 'beleg', 'darlehen']))
+            ->when($dir === 'teilweise', fn ($x) => $x->where(fn ($w) => $w->where('status', 'teilweise')
+                ->orWhere(fn ($v) => $v->where('status', 'ausgabe')->whereIn('id', DB::table('bank_transaction_receipts')->select('bank_transaction_id')))))
+            ->when($dir === 'ausgeblendet', fn ($x) => $x->whereIn('status', ['ignoriert', 'kein_beleg']))
+            ->when($q !== '', function ($x) use ($q) {
+                $amount = \App\Support\Money::parse($q);
+                $x->where(function ($w) use ($q, $amount) {
+                    $w->where('counterparty_name', 'like', '%'.$q.'%')->orWhere('purpose', 'like', '%'.$q.'%');
+                    if ($amount !== null) {
+                        $w->orWhere('amount', $amount)->orWhere('amount', '-'.ltrim($amount, '-'));
+                    }
+                });
+            })
+            ->with(['payments.lease.unit', 'account', 'owner']);
+        if (\Illuminate\Support\Facades\Schema::hasTable('bank_transaction_items')) {
+            $query->with('items');
+        }
+        if ($withInvoices) {
+            $query->with('invoicePayments.invoice');
+        }
+        $all = $query->orderByDesc('booking_date')->orderByDesc('id')->limit(500)->get();
+        $receiptCount = DB::table('bank_transaction_receipts')->whereIn('bank_transaction_id', $all->pluck('id'))
+            ->selectRaw('bank_transaction_id, count(*) as c')->groupBy('bank_transaction_id')->pluck('c', 'bank_transaction_id');
+
+        // Vorschläge für alle offenen Umsätze der Auswahl (Mietvertrag, Rechnung oder Beleg)
+        $openTx = $all->filter(fn ($t) => in_array($t->status, $openStates, true));
+        $openInvoices = $withInvoices ? \App\Support\Rechnung\Zahlungen::openInvoices() : collect();
+        $hints = [];
+        [$creditRows] = $this->creditRows($openTx->filter(fn ($t) => (float) $t->amount > 0)->values(), $openInvoices);
+        foreach ($creditRows as $r) {
+            $inv = $r['invoices'][0] ?? null;
+            $lease = $r['suggestions'][0] ?? null;
+            if ($inv && (! $lease || $inv['score'] >= $lease['score'])) {
+                $hints[$r['tx']->id] = ['text' => 'Rechnung '.$inv['invoice']->number.' – '.(((array) $inv['invoice']->buyer)['name'] ?? ''), 'sure' => $inv['sure']];
+            } elseif ($lease) {
+                $hints[$r['tx']->id] = ['text' => trim(($lease['lease']->unit?->label ?? '').' – '.($lease['lease']->tenant?->display_name ?? ''), ' –'), 'sure' => $r['sure']];
             }
         }
-        unset($r);
-        $sureCount = count(array_filter($rows, fn ($r) => $r['sure'] && $r['tx']->status === 'offen'));
+        foreach (BankExpenseController::rows($openTx->filter(fn ($t) => $t->status === 'ausgabe')->values(), $ownerIds) as $r) {
+            if ($best = $r['suggestions'][0] ?? null) {
+                $hints[$r['tx']->id] = ['text' => 'Beleg Nr. '.$best['receipt']->id.' '.($best['receipt']->vendor_name ?? ''), 'sure' => $r['sure']];
+            } elseif ($r['loanSug']) {
+                $hints[$r['tx']->id] = ['text' => 'Darlehen '.$r['loanSug']['loan']->name, 'sure' => false];
+            }
+        }
+        $counts = ['vorschlaege' => count($hints), 'offen' => $openTx->count(), 'alle' => $all->count()];
+        $txs = match ($mode) {
+            'vorschlaege' => $all->filter(fn ($t) => isset($hints[$t->id]))->values(),
+            'offen' => $openTx->values(),
+            default => $all,
+        };
+
+        // Gewählter Umsatz (rechte Seite), nur wenn angetippt
+        $selId = (int) $request->query('umsatz');
+        $sel = $selId > 0 ? BankTransaction::query()->whereIn('owner_id', $ownerIds)->find($selId) : null;
+        $panel = null;
+        if ($sel !== null) {
+            $sel->load(['payments.lease.unit', 'payments.lease.tenant', 'account', 'owner']);
+            if (\Illuminate\Support\Facades\Schema::hasTable('bank_transaction_items')) {
+                $sel->load(['items.lease.unit', 'items.lease.tenant']);
+            }
+            if ($withInvoices) {
+                $sel->load('invoicePayments.invoice');
+            }
+            if ((float) $sel->amount > 0) {
+                [$rows, $leaseOptions] = $this->creditRows(collect([$sel]), $openInvoices);
+                $panel = ['kind' => 'ein', 'r' => $rows[0], 'leaseOptions' => $leaseOptions, 'openInvoices' => $openInvoices];
+            } else {
+                $panel = ['kind' => 'aus', 'r' => BankExpenseController::rows(collect([$sel]), $ownerIds)[0]];
+            }
+        }
 
         $accounts = OwnerBankAccount::query()->whereIn('owner_id', $ownerIds)->with('owner')->get();
-        $counts = Monatsfilter::apply(BankTransaction::query()->whereIn('owner_id', $ownerIds), $month)
-            ->when($accountId > 0, fn ($q) => $q->where('owner_bank_account_id', $accountId))
-            ->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
-        $months = Monatsfilter::options($ownerIds, $month);
+        $years = range((int) date('Y'), max(2000, (int) substr((string) (BankTransaction::query()->whereIn('owner_id', $ownerIds)->min('booking_date') ?? date('Y')), 0, 4)));
+        $filter = array_filter(['ansicht' => $mode !== 'alle' ? $mode : null, 'typ' => $dir !== 'alle' ? $dir : null, 'zeitraum' => $period !== '' ? $period : null, 'suche' => $q !== '' ? $q : null, 'konto' => $accountId ?: null]);
 
-        return view('bank.transactions', compact('rows', 'leaseOptions', 'state', 'accountId', 'accounts', 'counts', 'sureCount', 'month', 'months', 'openInvoices'));
+        return view('bank.list', compact('txs', 'sel', 'panel', 'mode', 'dir', 'types', 'q', 'accountId', 'accounts', 'period', 'years', 'counts', 'hints', 'receiptCount', 'filter'));
+    }
+
+    /**
+     * Zeitraum aus der Adresse: „2026“ (ganzes Jahr), „2026-Q2“ (Quartal) oder „2026-03“ (Monat). Leer = alle.
+     *
+     * @return array{0: ?string, 1: ?string, 2: string}  von, bis, bereinigter Wert
+     */
+    public static function period(string $v): array
+    {
+        if (preg_match('/^(\d{4})$/', $v, $m) === 1) {
+            return [$m[1].'-01-01', $m[1].'-12-31', $v];
+        }
+        if (preg_match('/^(\d{4})-Q([1-4])$/', $v, $m) === 1) {
+            $start = sprintf('%s-%02d-01', $m[1], ((int) $m[2] - 1) * 3 + 1);
+
+            return [$start, date('Y-m-t', strtotime($start.' +2 months')), $v];
+        }
+        if (preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $v, $m) === 1) {
+            return [$v.'-01', date('Y-m-t', strtotime($v.'-01')), $v];
+        }
+
+        return [null, null, ''];
     }
 
     public function assign(Request $request, BankTransaction $tx)
@@ -419,6 +550,9 @@ class BankController extends Controller
 
     private function back(Request $request, BankTransaction $tx)
     {
+        if ($to = \App\Support\Bank\Ruecksprung::redirect($request)) {
+            return $to;
+        }
         // Aktion kam von „Umsatz bearbeiten“: dorthin zurück
         if ($request->input('ziel') === 'bearbeiten') {
             return $this->toEdit($request, $tx);

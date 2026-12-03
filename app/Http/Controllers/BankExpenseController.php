@@ -37,6 +37,26 @@ class BankExpenseController extends Controller
         };
         $txs = $query->with('owner')->orderByDesc('booking_date')->orderByDesc('id')->limit(300)->get();
 
+        $rows = self::rows($txs, $ownerIds);
+
+        $counts = Monatsfilter::apply(BankTransaction::query()->whereIn('owner_id', $ownerIds), $month)->where('amount', '<', 0)
+            ->when($accountId > 0, fn ($q) => $q->where('owner_bank_account_id', $accountId))
+            ->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
+        $accounts = OwnerBankAccount::query()->whereIn('owner_id', $ownerIds)->with('owner')->get();
+
+        $months = Monatsfilter::options($ownerIds, $month);
+
+        return view('bank.expenses', compact('rows', 'state', 'accountId', 'counts', 'accounts', 'month', 'months'));
+    }
+
+    /**
+     * Daten je Abbuchung für die Ansicht (Vorschläge, verknüpfte Belege, Darlehen). Auch für „Alle Umsätze“.
+     *
+     * @param  \Illuminate\Support\Collection<int, BankTransaction>  $txs
+     * @param  int[]  $ownerIds
+     */
+    public static function rows($txs, array $ownerIds): array
+    {
         $links = DB::table('bank_transaction_receipts as l')->join('receipts as r', 'r.id', '=', 'l.receipt_id')
             ->whereIn('l.bank_transaction_id', $txs->pluck('id'))
             ->get(['l.bank_transaction_id', 'l.receipt_id', 'l.amount', 'r.vendor_name', 'r.receipt_date'])->groupBy('bank_transaction_id');
@@ -59,14 +79,7 @@ class BankExpenseController extends Controller
             ];
         }
 
-        $counts = Monatsfilter::apply(BankTransaction::query()->whereIn('owner_id', $ownerIds), $month)->where('amount', '<', 0)
-            ->when($accountId > 0, fn ($q) => $q->where('owner_bank_account_id', $accountId))
-            ->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
-        $accounts = OwnerBankAccount::query()->whereIn('owner_id', $ownerIds)->with('owner')->get();
-
-        $months = Monatsfilter::options($ownerIds, $month);
-
-        return view('bank.expenses', compact('rows', 'state', 'accountId', 'counts', 'accounts', 'month', 'months'));
+        return $rows;
     }
 
     public function link(Request $request, BankTransaction $tx)
@@ -143,6 +156,9 @@ class BankExpenseController extends Controller
 
     private function back(Request $request, BankTransaction $tx)
     {
+        if ($to = \App\Support\Bank\Ruecksprung::redirect($request)) {
+            return $to;
+        }
         return redirect()->to(route('bank.expenses', array_filter(['stand' => $request->input('stand') ?: null, 'konto' => $request->input('konto') ?: null])).'#abbuchung-'.$tx->id);
     }
 }

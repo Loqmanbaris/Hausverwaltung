@@ -1,8 +1,9 @@
-{{-- Umsätze (Kontoauszüge): eine Seite mit Reitern (Eingänge, Ausgaben, Wiederkehrende Ausgaben, Einlesen) --}}
+{{-- Umsätze (Kontoauszüge): eine Seite mit Reitern (Alle Umsätze, Eingänge, Ausgaben, Wiederkehrende Ausgaben, Einlesen) --}}
 @php
   $kzUser = auth()->user();
   $kzCount = function (callable $f) { try { return (int) $f(); } catch (\Throwable) { return 0; } };
   $kzTabs = [
+      ...(\Illuminate\Support\Facades\Route::has('bank.list') ? [['Alle Umsätze', 'bank.list', ['bank.list'], 0]] : []),
       ['Eingänge zuordnen', 'bank.transactions', ['bank.transactions'], $kzCount(fn () => \App\Support\Bank\BankService::openCountFor($kzUser))],
       ['Ausgaben zuordnen', 'bank.expenses', ['bank.expenses*'], $kzCount(fn () => \App\Support\Bank\ExpenseMatcher::openCountFor($kzUser))],
       ['Wiederkehrende Ausgaben', 'recurring.index', ['recurring.*'], 0],
