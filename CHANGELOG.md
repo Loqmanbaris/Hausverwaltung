@@ -31,6 +31,12 @@ Keine Migration. Selbsttest: zweifaktor:selbsttest
 5. Die bisherigen Reiter „Eingänge zuordnen“ und „Ausgaben zuordnen“ bleiben.
 Selbsttest: zahlung:selbsttest
 
+## E-Mail-Seite im Aufbau wie im Telemaster-Portal
+1. Befehlsleiste oben: „E-Mails“ mit Abrufzeit, blauer Knopf „Neue E-Mail“, Suche in der Mitte, „Abrufen“.
+2. Ordner links (Posteingang, Gekennzeichnet, Gesendet, Erledigt, Alle E-Mails, Gelöschte Elemente) und „Sortiert“, schlanke Liste mit Kennzeichen (Dringend, Mieter, 📎, beantwortet), Lesebereich mit Symbolleiste und der E-Mail als Karte, Anhänge als Kacheln über dem Text.
+3. „Archiv“ heißt jetzt „Erledigt“; in der E-Mail grüner Knopf „✓ Erledigt“ (nochmal tippen = wieder offen). Neuer Ordner „Alle E-Mails“.
+4. Tablet: Ordner als Leiste oben. Handy: Liste oder E-Mail, mit „‹ Zurück zur Liste“.
+
 ## E-Mail: Ordner und „Sortiert“ wie im Portal
 1. Ordnerspalte mit Abschnitten „Ordner“ (Posteingang, Gekennzeichnet mit Zahl, Gesendet, Archiv, Gelöschte Elemente) und „Sortiert“: Dringend, Diese Woche, Warte auf Antwort, Später lesen, Prüfen und ablegen – mit farbigem Punkt und Anzahl.
 2. Einordnung ohne KI nach Betreff, Text, Absender und Anhängen (z. B. Mahnung, Wasserschaden → Dringend; Rechnung mit Anhang → Prüfen und ablegen; Newsletter/noreply → Später lesen). Beantwortete E-Mails stehen unter „Warte auf Antwort“.

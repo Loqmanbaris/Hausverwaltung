@@ -91,6 +91,13 @@ table.sd tr.rt-row-part td:first-child{border-left-color:var(--st-part)}
 table.sd tr.rt-row-soon td:first-child{border-left-color:var(--st-soon)}
 .rt-sum td{background:var(--surface-2)}
 
+/* E-Mails in den Farben der Hausverwaltung statt Outlook-Blau (Wunsch Inhaber 03.12.2026); Schrift wie im übrigen CRM */
+.ml{--ol-blue:var(--brand);--ol-blue-h:color-mix(in srgb,var(--brand) 82%,#000);--ol-sel:color-mix(in srgb,var(--brand) 9%,#fff);--ol-sel-b:color-mix(in srgb,var(--brand) 28%,#fff);font-family:"Roboto",system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif}
+html[data-theme=dark] .ml{--ol-blue:color-mix(in srgb,var(--brand) 70%,#fff);--ol-blue-h:color-mix(in srgb,var(--brand) 55%,#fff);--ol-sel:color-mix(in srgb,var(--brand) 18%,#1f1f1f);--ol-sel-b:color-mix(in srgb,var(--brand) 40%,#1f1f1f)}
+.ml .pf-avatar,.pf-vs .pf-avatar{background:var(--av,var(--brand))}
+.ml-file:hover{border-color:var(--brand)}
+.ml-fic{background:var(--hv-dark)}
+
 @@media (max-width:700px){
   .rt-stats{grid-template-columns:minmax(0,1fr);padding:.5rem 0 .8rem}
   .rt-stat{border-left:0;border-top:1px solid var(--line);padding:.55rem 1rem}
