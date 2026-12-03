@@ -23,11 +23,13 @@ class InboxController extends Controller
 {
     use ScopesOwners;
 
-    public const FOLDERS = ['eingang' => 'Posteingang', 'markiert' => 'Gekennzeichnet', 'gesendet' => 'Gesendet', 'archiv' => 'Archiv', 'papierkorb' => 'Gelöschte Elemente'];
+    // Aufbau wie im Telemaster-Portal (03.12.2026): „Erledigt“ = bisher „Archiv“ (Schlüssel bleibt „archiv“ für alte Links)
+    public const FOLDERS = ['eingang' => 'Posteingang', 'markiert' => 'Gekennzeichnet', 'gesendet' => 'Gesendet', 'archiv' => 'Erledigt', 'alle' => 'Alle E-Mails', 'papierkorb' => 'Gelöschte Elemente'];
 
-    public const FOLDER_ICONS = ['eingang' => 'inbox', 'markiert' => 'flag', 'gesendet' => 'send', 'archiv' => 'archive', 'papierkorb' => 'trash'];
+    public const FOLDER_ICONS = ['eingang' => 'inbox', 'markiert' => 'flag', 'gesendet' => 'send', 'archiv' => 'check', 'alle' => 'mail', 'papierkorb' => 'trash'];
 
     private const PER_PAGE = 40;
+
 
     private const UPLOAD_RULES = ['nullable', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,gif,heic,doc,docx,xls,xlsx,odt,ods,txt,csv,zip'];
 
@@ -125,6 +127,7 @@ class InboxController extends Controller
             'images' => $request->boolean('bilder'),
             'contacts' => $compose ? MailContacts::for($me) : [],
             'group' => $group,
+            'total' => $total,
             'counts' => $this->counts(),
         ]);
     }
@@ -223,7 +226,7 @@ class InboxController extends Controller
         $mail->forceFill(['archived' => ! $mail->archived, 'trashed_at' => null])->save();
 
         return redirect()->route('inbox.index', ['ordner' => isset(self::FOLDERS[$from]) ? $from : ($mail->archived ? 'eingang' : 'archiv')])
-            ->with('status', $mail->archived ? 'Ins Archiv verschoben.' : 'Zurück in den Posteingang.');
+            ->with('status', $mail->archived ? 'Erledigt.' : 'Wieder offen – zurück im Posteingang.');
     }
 
     /**
