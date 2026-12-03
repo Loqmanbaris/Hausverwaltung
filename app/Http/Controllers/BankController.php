@@ -92,6 +92,12 @@ class BankController extends Controller
         if (\Illuminate\Support\Facades\Schema::hasTable('bank_transaction_items')) {
             $query->with(['items.lease.unit', 'items.lease.tenant']);
         }
+        // Rechnungen (nur Administratoren): Zahlungen zeigen, offene Rechnungen vorschlagen
+        $withInvoices = $this->me()->isAdmin() && \App\Support\Rechnung\Zahlungen::ready();
+        if ($withInvoices) {
+            $query->with('invoicePayments.invoice');
+        }
+        $openInvoices = $withInvoices ? \App\Support\Rechnung\Zahlungen::openInvoices() : collect();
 
         match ($state) {
             'zugeordnet' => $query->whereIn('status', ['zugeordnet', 'teilweise']),
@@ -121,9 +127,18 @@ class BankController extends Controller
                 $leaseOptions[$tx->owner_id] ??= Lease::query()->where('owner_id', $tx->owner_id)->with(['unit.property', 'tenant'])->get()
                     ->sortBy(fn ($l) => [$l->unit?->property?->name, $l->unit?->label, $l->start_date->format('Y-m-d')])->values();
             }
-            $rows[] = ['tx' => $tx, 'suggestions' => $suggestions, 'sure' => $sure];
+            $invoiceSuggestions = $openInvoices->isNotEmpty() && in_array($tx->status, ['offen', 'teilweise'], true) && (float) $tx->amount > 0
+                ? \App\Support\Rechnung\ZahlungMatcher::forTransaction($tx, $openInvoices) : [];
+            $rows[] = ['tx' => $tx, 'suggestions' => $suggestions, 'sure' => $sure, 'invoices' => $invoiceSuggestions];
         }
 
+        // Ein sicherer Rechnungs-Vorschlag geht vor: dann keinen Mietvertrag automatisch übernehmen
+        foreach ($rows as &$r) {
+            if ($r['sure'] && ($r['invoices'][0]['score'] ?? 0) >= \App\Support\Rechnung\ZahlungMatcher::SURE) {
+                $r['sure'] = false;
+            }
+        }
+        unset($r);
         $sureCount = count(array_filter($rows, fn ($r) => $r['sure'] && $r['tx']->status === 'offen'));
 
         $accounts = OwnerBankAccount::query()->whereIn('owner_id', $ownerIds)->with('owner')->get();
@@ -132,7 +147,7 @@ class BankController extends Controller
             ->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
         $months = Monatsfilter::options($ownerIds, $month);
 
-        return view('bank.transactions', compact('rows', 'leaseOptions', 'state', 'accountId', 'accounts', 'counts', 'sureCount', 'month', 'months'));
+        return view('bank.transactions', compact('rows', 'leaseOptions', 'state', 'accountId', 'accounts', 'counts', 'sureCount', 'month', 'months', 'openInvoices'));
     }
 
     public function assign(Request $request, BankTransaction $tx)
@@ -254,6 +269,9 @@ class BankController extends Controller
         if (\Illuminate\Support\Facades\Schema::hasTable('bank_transaction_items')) {
             $tx->load(['items.lease.unit.property', 'items.lease.tenant']);
         }
+        if ($this->me()->isAdmin() && \App\Support\Rechnung\Zahlungen::ready()) {
+            $tx->load('invoicePayments.invoice');
+        }
 
         $leases = Lease::query()->where('owner_id', $tx->owner_id)->with(['unit.property', 'tenant'])->get()
             ->sortBy(fn ($l) => [$l->unit?->property?->name, $l->unit?->label, $l->start_date->format('Y-m-d')])->values();
@@ -369,7 +387,9 @@ class BankController extends Controller
     {
         $hasPayments = RentPayment::withTrashed()
             ->whereIn('bank_transaction_id', BankTransaction::query()->where('bank_import_id', $import->id)->select('id'))
-            ->whereNull('deleted_at')->exists();
+            ->whereNull('deleted_at')->exists()
+            || (\App\Support\Rechnung\Zahlungen::ready() && DB::table('invoice_payments')
+                ->whereIn('bank_transaction_id', BankTransaction::query()->where('bank_import_id', $import->id)->select('id'))->exists());
         if ($hasPayments) {
             return back()->withErrors(['import' => 'Aus diesem Kontoauszug sind schon Zahlungen zugeordnet. Bitte diese zuerst zurücksetzen.']);
         }

@@ -213,11 +213,6 @@ class Fakturierung
         }
     }
 
-    public static function togglePaid(Invoice $inv): void
-    {
-        $inv->update(['paid_on' => $inv->paid_on === null ? date('Y-m-d') : null]);
-    }
-
     public static function fileName(Invoice $inv, string $ext): string
     {
         return $inv->kindLabel().'-'.preg_replace('/[^A-Za-z0-9._-]/', '-', (string) ($inv->number ?? 'Entwurf-'.$inv->id)).'.'.$ext;

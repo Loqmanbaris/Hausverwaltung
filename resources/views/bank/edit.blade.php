@@ -111,6 +111,16 @@
         @endforeach
       @endif
 
+      @if ($tx->relationLoaded('invoicePayments'))
+        @foreach ($tx->invoicePayments as $ip)
+          <div class="be-pay">
+            <span class="be-st">Rechnung</span>
+            <span style="flex:1 1 18rem">{{ Money::format($ip->amount) }} · <a href="{{ route('invoices.show', $ip->invoice_id) }}">{{ $ip->invoice?->number }} – {{ ((array) $ip->invoice?->buyer)['name'] ?? '' }}</a>
+              <br><span class="sd-muted">Entfernen auf der Rechnung unter „Zahlungen“</span></span>
+          </div>
+        @endforeach
+      @endif
+
       @if ($remaining > 0.004)
         <h3 style="font-size:1rem;margin:1rem 0 .2rem">{{ $tx->payments->isEmpty() ? 'Zuordnen' : 'Rest zuordnen ('.Money::format($remaining).')' }}</h3>
         <div class="be-pay">

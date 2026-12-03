@@ -60,7 +60,13 @@ class BankTransaction extends Model
         return $this->hasMany(BankTransactionItem::class, 'bank_transaction_id');
     }
 
-    /** Zugeordnete Summe: Mietzahlungen und übrige Teile. */
+    /** Zahlungen zu Rechnungen aus diesem Umsatz. */
+    public function invoicePayments(): HasMany
+    {
+        return $this->hasMany(InvoicePayment::class, 'bank_transaction_id');
+    }
+
+    /** Zugeordnete Summe: Mietzahlungen, übrige Teile und Rechnungen. */
     public function assignedTotal(): float
     {
         $payments = $this->relationLoaded('payments') ? (float) $this->payments->sum('amount') : (float) $this->payments()->sum('amount');
@@ -70,8 +76,14 @@ class BankTransaction extends Model
         } catch (\Throwable) {
             // Tabelle fehlt noch (vor der Migration)
         }
+        $invoices = 0.0;
+        try {
+            $invoices = $this->relationLoaded('invoicePayments') ? (float) $this->invoicePayments->sum('amount') : (float) $this->invoicePayments()->sum('amount');
+        } catch (\Throwable) {
+            // Tabelle fehlt noch (vor der Migration)
+        }
 
-        return round($payments + $items, 2);
+        return round($payments + $items + $invoices, 2);
     }
 
     public function scopeVisibleTo(Builder $query, User $user): Builder
