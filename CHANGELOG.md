@@ -2,6 +2,11 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Täglicher Lauf ohne IONOS-Web-Cronjob
+1. Der tägliche Lauf (Sicherung, OneDrive, Kontoabruf, Mieten, Erinnerungen) startet jetzt von selbst über den Server-Cronjob, der schon alle 5 Minuten `auto-deploy.sh` aufruft: neuer Befehl `taeglich:lauf --cron`, einmal am Tag ab 03:00. Nach einem Fehler oder Abbruch frühestens zwei Stunden später ein neuer Versuch.
+2. Die Cron-Adresse bleibt als Reserve. Ist heute schon gelaufen, macht sie nichts mehr (kein doppelter Kontoabruf).
+3. Statusseite: Ist der letzte Versuch fehlgeschlagen, steht dort die Fehlermeldung statt nur „nicht gelaufen“.
+
 ## Rechnung erstellen: Nächte aus dem Zeitraum, Einleitungstext
 1. Wird bei einer Position ein Zeitraum gewählt, steht die Zahl der Nächte (bis minus von) gleich als Anzahl da, Einheit „Tag“. Die Anzahl lässt sich danach von Hand ändern.
 2. Neue Positionen haben als Einheit „Tag“.
