@@ -1,21 +1,19 @@
-Ergebnis: OK (03.12.2026 15:32)
+Ergebnis: OK (03.12.2026 15:37)
 Server:  /var/www/hausverwaltung
 Zweig:   main
-Ziel:    1f7aa46 Merge pull request #27 from Loqmanbaris/claude/project-thread-d8cl4v
+Ziel:    088bf3f Merge pull request #28 from Loqmanbaris/claude/project-thread-d8cl4v
 
-=================== 03.12.2026 15:32:03 ===================
+=================== 03.12.2026 15:37:03 ===================
 Zweig: main
 Hole Stand von GitHub ...
 Warning: Identity file /home/hausverwaltung/.ssh/github_hausverwaltung not accessible: No such file or directory.
 
 Neu auf GitHub:
-  - Merge pull request #27 from Loqmanbaris/claude/project-thread-d8cl4v
-  - Menü: Übersicht entfernt, die Seite öffnet weiter über das Logo
-  - Merge pull request #26 from Loqmanbaris/claude/project-thread-d8cl4v
-  - Menü: Buchhaltung mit Rechnungen sowie Umsätzen, Belegen und E-Rechnung unter einem Dach
+  - Merge pull request #28 from Loqmanbaris/claude/project-thread-d8cl4v
+  - Seitenmenü immer ausgeklappt: Knöpfe zum Einklappen entfernt
 
 Sicherung der Datenbank ...
-Sicherung erstellt: sicherung-2026-12-03-1532.bkp (53,2 MB, 94 Tabellen, 2028 Zeilen)
+Sicherung erstellt: sicherung-2026-12-03-1537.bkp (53,2 MB, 94 Tabellen, 2029 Zeilen)
 
 Wartungsmodus an ...
 Code übernehmen ...
@@ -72,4 +70,4 @@ Selbsttests ...
   OK      zinsen:selbsttest
   OK      zweifaktor:selbsttest
 
-FERTIG: Neuer Stand 1f7aa46 – Merge pull request #27 from Loqmanbaris/claude/project-thread-d8cl4v ist online.
+FERTIG: Neuer Stand 088bf3f – Merge pull request #28 from Loqmanbaris/claude/project-thread-d8cl4v ist online.
