@@ -31,6 +31,19 @@ return Application::configure(basePath: dirname(__DIR__))
                 413
             );
         });
+        // 419 „Page expired“ (Formular zu lange offen, Sitzung abgelaufen): zurück mit Hinweis statt leerer Seite (03.12.2026)
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, Request $request) {
+            if ($e->getStatusCode() !== 419 || $request->expectsJson() || $request->is('api/*')) {
+                return null;
+            }
+            $referer = (string) $request->headers->get('referer', '');
+            $sameHost = $referer !== '' && parse_url($referer, PHP_URL_HOST) === $request->getHost();
+            if (! $request->user() || str_contains($request->path(), 'logout')) {
+                return redirect()->route('login')->with('status', 'Die Anmeldung war abgelaufen. Bitte neu anmelden.');
+            }
+
+            return redirect()->to($sameHost ? $referer : url('/'))->with('status', 'Die Seite war zu lange offen. Bitte noch einmal versuchen – es wurde nichts gespeichert.');
+        });
         // Zu viele Klicks (z. B. „Jetzt abrufen“): statt leerer Seite „429 Too Many Requests“ zurück mit Hinweis (03.12.2026)
         $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, Request $request) {
             if ($request->expectsJson() || $request->is('api/*')) {
