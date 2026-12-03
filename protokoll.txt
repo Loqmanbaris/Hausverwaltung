@@ -1,22 +1,22 @@
-Ergebnis: OK (01.12.2026 12:52)
+Ergebnis: OK (03.12.2026 14:47)
 Server:  /var/www/hausverwaltung
 Zweig:   main
-Ziel:    5941db7 Merge pull request #21 from Loqmanbaris/claude/project-thread-qegsp4
+Ziel:    6524d94 Merge pull request #22 from Loqmanbaris/claude/project-thread-gjhlx4
 
-=================== 01.12.2026 12:52:03 ===================
+=================== 03.12.2026 14:47:03 ===================
 Zweig: main
 Hole Stand von GitHub ...
 Warning: Identity file /home/hausverwaltung/.ssh/github_hausverwaltung not accessible: No such file or directory.
 
 Neu auf GitHub:
-  - Merge pull request #21 from Loqmanbaris/claude/project-thread-qegsp4
-  - Rechnung erstellen: Nächte aus dem Zeitraum als Anzahl, Einheit Tag, Einleitungstext je Rechnung
-  - Merge pull request #20 from Loqmanbaris/claude/project-thread-qegsp4
-  - Rechnung erstellen: Felder „Lieferung oder Leistung“ oben entfernt
-  - Rechnungen: Kunden speichern (Kundenliste mit Kundennummer K1001 …)
+  - Merge pull request #22 from Loqmanbaris/claude/project-thread-gjhlx4
+  - Merge remote-tracking branch 'origin/main' into claude/project-thread-gjhlx4
+  - Merge pull request #23 from Loqmanbaris/claude/project-thread-d8cl4v
+  - Zahlungen zu Rechnungen: Kontoumsätze zuordnen wie bei LexOffice
+  - Täglicher Lauf über auto-deploy.sh statt IONOS-Web-Cronjob
 
 Sicherung der Datenbank ...
-Sicherung erstellt: sicherung-2026-12-01-1252.bkp (52,0 MB, 92 Tabellen, 1917 Zeilen)
+Sicherung erstellt: sicherung-2026-12-03-1447.bkp (53,1 MB, 93 Tabellen, 1940 Zeilen)
 
 Wartungsmodus an ...
 Code übernehmen ...
@@ -24,8 +24,7 @@ Datenbank umstellen ...
 
    INFO  Running migrations.  
 
-  2026_11_25_000001_create_invoice_customers .................... 18.18ms DONE
-  2026_11_26_000001_add_intro_to_invoices ........................ 2.75ms DONE
+  2026_11_27_000001_create_invoice_payments ..................... 15.23ms DONE
 
 
 Selbsttests ...
@@ -72,6 +71,7 @@ Selbsttests ...
   OK      updatesuche:selbsttest
   OK      vertraege:selbsttest
   OK      webseite:selbsttest
+  OK      zahlung:selbsttest
   OK      zinsen:selbsttest
 
-FERTIG: Neuer Stand 5941db7 – Merge pull request #21 from Loqmanbaris/claude/project-thread-qegsp4 ist online.
+FERTIG: Neuer Stand 6524d94 – Merge pull request #22 from Loqmanbaris/claude/project-thread-gjhlx4 ist online.
