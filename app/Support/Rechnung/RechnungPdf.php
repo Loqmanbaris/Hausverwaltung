@@ -126,7 +126,11 @@ class RechnungPdf
             $this->left(53, $y, $t, 9.5);
             $y += 19;
         }
-        $meta = [[$credit ? 'Gs-Nr.:' : 'Re-Nr.:', $inv->number ?? 'Entwurf'], ['Datum:', $inv->issued_on?->format('d.m.Y') ?? date('d.m.Y')]];
+        $offer = $inv->isOffer();
+        $meta = [[$credit ? 'Gs-Nr.:' : ($offer ? 'Ang.-Nr.:' : 'Re-Nr.:'), $inv->number ?? 'Entwurf'], ['Datum:', $inv->issued_on?->format('d.m.Y') ?? date('d.m.Y')]];
+        if ($offer && $inv->due_on) {
+            $meta[] = ['Gültig bis:', $inv->due_on->format('d.m.Y')];
+        }
         if ($inv->original_id) {
             $orig = Invoice::query()->find($inv->original_id);
             if ($orig?->number) {
@@ -140,7 +144,7 @@ class RechnungPdf
 
         // Einleitung, Text und Leistungszeitraum
         $y = max($y, 168 + count($meta) * 19) + 21;
-        $intro = $credit ? 'Wir schreiben Ihnen den folgenden Betrag gut.' : (trim((string) $inv->intro) !== '' ? trim((string) $inv->intro) : trim((string) $s['intro']));
+        $intro = $credit ? 'Wir schreiben Ihnen den folgenden Betrag gut.' : (trim((string) $inv->intro) !== '' ? trim((string) $inv->intro) : ($offer ? 'Gerne bieten wir Ihnen die folgenden Leistungen an:' : trim((string) $s['intro'])));
         foreach ($this->wrap($intro, self::X1 - 53, 9) as $t) {
             $this->left(53, $y, $t, 9);
             $y += 13;
@@ -228,7 +232,10 @@ class RechnungPdf
         $y += $notes === [] ? 6 : 12;
 
         // Zahlung und Dank
-        if (! $credit) {
+        if ($offer) {
+            $this->left(53, $y, $inv->due_on ? 'Dieses Angebot gilt bis zum '.$inv->due_on->format('d.m.Y').'.' : 'Dieses Angebot ist freibleibend.', 9, false, self::BLUE);
+            $y += 19;
+        } elseif (! $credit) {
             $due = $inv->due_on;
             $pay = ($due === null || ($inv->issued_on !== null && $due <= $inv->issued_on)) ? 'Zahlbar sofort, rein netto.' : 'Zahlbar bis '.$due->format('d.m.Y').', rein netto.';
             $this->left(53, $y, $pay, 9, false, self::BLUE);

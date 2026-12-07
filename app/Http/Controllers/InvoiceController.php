@@ -22,7 +22,7 @@ class InvoiceController extends Controller
     public function index(Request $request)
     {
         $ready = Zahlungen::ready();
-        $all = Invoice::query()->when($ready, fn ($q) => $q->with('payments'))
+        $all = Invoice::query()->whereIn('type', ['380', '381'])->when($ready, fn ($q) => $q->with('payments'))
             ->orderByRaw('case when number is null then 0 else 1 end')->orderByDesc('issued_on')->orderByDesc('id')->limit(500)->get();
         $today = date('Y-m-d');
         // Im laufenden Jahr eingegangene Zahlungen (über alle Rechnungen, nicht nur die angezeigten)
@@ -65,7 +65,65 @@ class InvoiceController extends Controller
     {
         $d = Aussteller::data();
 
-        return view('invoices.form', $this->formData(null) + ['defaults' => ['due_days' => (int) $d['inv_due_days']]]);
+        return view('invoices.form', $this->formData(null) + ['defaults' => ['due_days' => (int) $d['inv_due_days']], 'docType' => '380']);
+    }
+
+    /** Angebote (wie bei LexOffice): Liste mit Stand */
+    public function offers(Request $request)
+    {
+        $all = Invoice::query()->where('type', Invoice::TYPE_OFFER)
+            ->orderByRaw('case when number is null then 0 else 1 end')->orderByDesc('issued_on')->orderByDesc('id')->limit(500)->get();
+        $today = date('Y-m-d');
+        $q = trim(mb_substr((string) $request->query('suche', ''), 0, 60));
+        if ($q !== '') {
+            $needle = mb_strtolower($q);
+            $all = $all->filter(fn (Invoice $i) => str_contains(mb_strtolower((string) $i->number), $needle) || str_contains(mb_strtolower((string) (((array) $i->buyer)['name'] ?? '')), $needle))->values();
+        }
+        $open = $all->filter(fn (Invoice $i) => in_array($i->status, ['festgeschrieben', 'versendet'], true));
+        $tabs = [
+            'alle' => ['Alle', $all],
+            'entwurf' => ['Entwürfe', $all->filter(fn (Invoice $i) => $i->isDraft())],
+            'offen' => ['Offen', $open],
+            'angenommen' => ['Angenommen', $all->filter(fn (Invoice $i) => $i->status === 'angenommen')],
+            'abgelehnt' => ['Abgelehnt', $all->filter(fn (Invoice $i) => $i->status === 'abgelehnt')],
+            'abgerechnet' => ['In Rechnung gestellt', $all->filter(fn (Invoice $i) => $i->status === 'abgerechnet')],
+        ];
+        $tab = isset($tabs[(string) $request->query('stand')]) ? (string) $request->query('stand') : 'alle';
+        $won = $all->filter(fn (Invoice $i) => in_array($i->status, ['angenommen', 'abgerechnet'], true));
+
+        return view('invoices.offers', [
+            'offers' => $tabs[$tab][1]->values(), 'tabs' => $tabs, 'tab' => $tab, 'today' => $today, 'q' => $q,
+            'openSum' => (float) $open->sum('gross'), 'openCount' => $open->count(), 'wonSum' => (float) $won->sum('gross'), 'wonCount' => $won->count(),
+        ]);
+    }
+
+    public function createOffer()
+    {
+        return view('invoices.form', $this->formData(null) + ['defaults' => ['due_days' => 30], 'docType' => Invoice::TYPE_OFFER]);
+    }
+
+    /** Angebot: angenommen, abgelehnt oder wieder offen */
+    public function offerStatus(Request $request, Invoice $invoice)
+    {
+        try {
+            Fakturierung::setOfferStatus($invoice, (string) $request->input('status'), $request->user());
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['finalize' => $e->getMessage()]);
+        }
+
+        return back()->with('status', 'Angebot '.$invoice->number.': '.$invoice->refresh()->statusLabel().'.');
+    }
+
+    /** Angebot in Rechnung umwandeln */
+    public function offerToInvoice(Request $request, Invoice $invoice)
+    {
+        try {
+            $inv = Fakturierung::offerToInvoice($invoice, $request->user());
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['finalize' => $e->getMessage()]);
+        }
+
+        return redirect()->route('invoices.edit', $inv)->with('status', 'Rechnungsentwurf aus Angebot '.$invoice->number.' angelegt. Prüfe ihn und schreibe ihn dann fest.');
     }
 
     public function store(Request $request)
@@ -75,19 +133,20 @@ class InvoiceController extends Controller
         if ($errors !== []) {
             return back()->withInput()->withErrors($errors);
         }
-        $inv = Fakturierung::save(null, $data, $request->user());
+        $type = $request->input('doc_type') === Invoice::TYPE_OFFER ? Invoice::TYPE_OFFER : '380';
+        $inv = Fakturierung::save(null, $data, $request->user(), $type);
         if ($request->input('go') === 'stay') {
             return redirect()->route('invoices.edit', $inv)->with('status', 'Zwischengespeichert.');
         }
 
-        return redirect()->route('invoices.show', $inv)->with('status', 'Der Entwurf ist gespeichert. Prüfe ihn und schreibe ihn dann fest.');
+        return redirect()->route('invoices.show', $inv)->with('status', $inv->isOffer() ? 'Das Angebot ist als Entwurf gespeichert. Prüfe es und stelle es dann fertig.' : 'Der Entwurf ist gespeichert. Prüfe ihn und schreibe ihn dann fest.');
     }
 
     public function edit(Invoice $invoice)
     {
         abort_unless($invoice->isDraft(), 404);
 
-        return view('invoices.form', $this->formData($invoice) + ['defaults' => ['due_days' => (int) Aussteller::data()['inv_due_days']]]);
+        return view('invoices.form', $this->formData($invoice) + ['defaults' => ['due_days' => $invoice->isOffer() ? 30 : (int) Aussteller::data()['inv_due_days']], 'docType' => $invoice->type]);
     }
 
     public function update(Request $request, Invoice $invoice)
@@ -102,12 +161,18 @@ class InvoiceController extends Controller
         if ($request->input('go') === 'stay') {
             return redirect()->route('invoices.edit', $invoice)->with('status', 'Zwischengespeichert.');
         }
+        if ($invoice->isTemplate() && ($rec = \App\Models\RecurringInvoice::query()->where('template_id', $invoice->id)->first())) {
+            return redirect()->route('recurring_invoices.edit', $rec)->with('status', 'Die Vorlage ist gespeichert.');
+        }
 
         return redirect()->route('invoices.show', $invoice)->with('status', 'Gespeichert.');
     }
 
     public function show(Invoice $invoice)
     {
+        if ($invoice->isTemplate() && ($rec = \App\Models\RecurringInvoice::query()->where('template_id', $invoice->id)->first())) {
+            return redirect()->route('recurring_invoices.edit', $rec);
+        }
         $invoice->load('lines');
         $seller = $invoice->seller ?: Aussteller::snapshot();
 
@@ -126,9 +191,11 @@ class InvoiceController extends Controller
         return view('invoices.show', [
             'inv' => $invoice, 'sum' => Fakturierung::totals($invoice), 'seller' => $seller,
             'matches' => $matches, 'paymentsReady' => Zahlungen::ready(),
-            'problems' => $invoice->isDraft() ? Pflicht::check($invoice, $seller, date('Y-m-d')) : [],
+            'problems' => $invoice->isDraft() && ! $invoice->isOffer() ? Pflicht::check($invoice, $seller, date('Y-m-d')) : [],
             'original' => $invoice->original_id ? Invoice::query()->find($invoice->original_id) : null,
-            'credit' => $invoice->isCredit() ? null : Invoice::query()->where('original_id', $invoice->id)->first(),
+            'credit' => $invoice->isCredit() || $invoice->isOffer() ? null : Invoice::query()->where('original_id', $invoice->id)->first(),
+            'fromOffer' => $invoice->quote_id ? Invoice::query()->find($invoice->quote_id) : null,
+            'offerInvoice' => $invoice->isOffer() ? Invoice::query()->where('quote_id', $invoice->id)->latest('id')->first() : null,
         ]);
     }
 
@@ -137,6 +204,12 @@ class InvoiceController extends Controller
         $date = $request->input('issued_on');
         $date = is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : null;
         try {
+            if ($invoice->isOffer()) {
+                $inv = Fakturierung::finalizeOffer($invoice, $request->user(), $date);
+
+                return redirect()->route('invoices.show', $inv)->with('status', 'Das Angebot '.$inv->number.' ist fertig. Du kannst es jetzt als PDF herunterladen oder per E-Mail senden.');
+            }
+            abort_if($invoice->isTemplate(), 404);
             $inv = Fakturierung::finalize($invoice, $request->user(), $date);
         } catch (RuntimeException $e) {
             return back()->withErrors(['finalize' => $e->getMessage()]);
@@ -147,10 +220,11 @@ class InvoiceController extends Controller
 
     public function destroy(Invoice $invoice)
     {
-        abort_unless($invoice->isDraft(), 404);
+        abort_unless($invoice->isDraft() && ! $invoice->isTemplate(), 404);
+        $offer = $invoice->isOffer();
         $invoice->delete();
 
-        return redirect()->route('invoices.index')->with('status', 'Der Entwurf wurde gelöscht.');
+        return redirect()->route($offer ? 'offers.index' : 'invoices.index')->with('status', 'Der Entwurf wurde gelöscht.');
     }
 
     public function credit(Request $request, Invoice $invoice)
@@ -167,14 +241,15 @@ class InvoiceController extends Controller
     /** Neuer Entwurf als Kopie (Empfänger und Positionen übernehmen). */
     public function duplicate(Request $request, Invoice $invoice)
     {
-        $copy = Fakturierung::duplicate($invoice->load('lines'), $request->user());
+        abort_if($invoice->isTemplate(), 404);
+        $copy = Fakturierung::duplicate($invoice->load('lines'), $request->user(), $invoice->isOffer() ? Invoice::TYPE_OFFER : '380');
 
         return redirect()->route('invoices.edit', $copy)->with('status', 'Kopie von '.$invoice->kindLabel().' '.($invoice->number ?? '(Entwurf)').' als neuer Entwurf angelegt. Prüfe Datum und Positionen und speichere.');
     }
 
     public function paid(Request $request, Invoice $invoice)
     {
-        abort_if($invoice->number === null || $invoice->isCredit(), 404);
+        abort_if($invoice->number === null || $invoice->isCredit() || $invoice->isOffer(), 404);
         try {
             $msg = Zahlungen::togglePaid($invoice, $request->user());
         } catch (RuntimeException $e) {
@@ -260,6 +335,7 @@ class InvoiceController extends Controller
             'mode' => Aussteller::data()['inv_tax_mode'], 'introDefault' => Aussteller::data()['inv_intro'], 'nextNumber' => Fakturierung::nextNumber('380'),
             'customers' => InvoiceCustomer::query()->orderBy('name')->get(['id', 'number', 'name', 'city', 'business']),
             'preCustomer' => $inv === null ? InvoiceCustomer::query()->find((int) request()->query('customer')) : null,
+            'articles' => \Illuminate\Support\Facades\Schema::hasTable('articles') ? \App\Models\Article::query()->where('active', true)->orderBy('name')->get() : collect(),
         ];
     }
 

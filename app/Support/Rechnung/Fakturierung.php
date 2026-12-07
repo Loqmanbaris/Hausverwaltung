@@ -40,13 +40,13 @@ class Fakturierung
      *
      * @param  array<string, mixed>  $d  recipient_kind, tenant_id, owner_id, buyer, issued_on, due_on, delivery_from, delivery_to, buyer_reference, note, lines
      */
-    public static function save(?Invoice $inv, array $d, User $user): Invoice
+    public static function save(?Invoice $inv, array $d, User $user, string $type = '380'): Invoice
     {
         if ($inv !== null && ! $inv->isDraft()) {
             throw new RuntimeException('Eine festgeschriebene Rechnung kann nicht mehr geändert werden. Bitte mit einer Gutschrift stornieren und neu schreiben.');
         }
 
-        return DB::transaction(function () use ($inv, $d, $user) {
+        return DB::transaction(function () use ($inv, $d, $user, $type) {
             $mode = Aussteller::data()['inv_tax_mode'];
             // Leistungszeitraum aus den Zeiträumen der Positionen, wenn er oben nicht eingetragen ist
             if (empty($d['delivery_from'])) {
@@ -80,7 +80,7 @@ class Fakturierung
                 'delivery_to' => $d['delivery_to'] ?? null, 'buyer_reference' => $d['buyer_reference'] ?? null, 'intro' => $d['intro'] ?? null, 'note' => $d['note'] ?? null,
             ];
             if ($inv === null) {
-                $inv = Invoice::query()->create($attrs + ['type' => '380', 'status' => 'entwurf', 'created_by' => $user->id]);
+                $inv = Invoice::query()->create($attrs + ['type' => $type, 'status' => 'entwurf', 'created_by' => $user->id]);
             } else {
                 $inv->update($attrs);
                 $inv->lines()->delete();
@@ -102,27 +102,88 @@ class Fakturierung
      * Rechnung duplizieren (wie bei LexOffice): neuer Entwurf mit demselben Empfänger und denselben Positionen,
      * Rechnungsdatum heute, Fälligkeit nach den Rechnungsdaten. Die Vorlage bleibt unverändert.
      */
-    public static function duplicate(Invoice $src, User $user): Invoice
+    public static function duplicate(Invoice $src, User $user, string $type = '380', ?callable $text = null): Invoice
     {
+        $text ??= fn (?string $t) => $t;
         $today = date('Y-m-d');
         $days = (int) (Aussteller::data()['inv_due_days'] ?? 14);
         $lines = [];
         foreach ($src->lines()->get() as $l) {
             $lines[] = [
-                'name' => $l->name, 'quantity' => (float) $l->quantity, 'persons' => $l->persons !== null ? (float) $l->persons : null, 'unit' => $l->unit,
+                'name' => (string) $text($l->name), 'quantity' => (float) $l->quantity, 'persons' => $l->persons !== null ? (float) $l->persons : null, 'unit' => $l->unit,
                 'unit_net' => number_format((float) $l->unit_net, 2, '.', ''), 'period_from' => $l->period_from?->format('Y-m-d'), 'period_to' => $l->period_to?->format('Y-m-d'),
-                'detail' => $l->detail, 'extra' => (bool) $l->extra, 'vat_rate' => (float) $l->vat_rate, 'exemption' => $l->exemption,
+                'detail' => $text($l->detail), 'extra' => (bool) $l->extra, 'vat_rate' => (float) $l->vat_rate, 'exemption' => $l->exemption,
             ];
         }
         $copy = self::save(null, [
             'recipient_kind' => $src->recipient_kind, 'tenant_id' => $src->tenant_id, 'owner_id' => $src->owner_id, 'customer_id' => $src->customer_id,
             'buyer' => (array) $src->buyer, 'issued_on' => $today, 'due_on' => date('Y-m-d', strtotime($today.' +'.max(0, $days).' days')),
-            'delivery_from' => null, 'delivery_to' => null, 'buyer_reference' => $src->buyer_reference, 'intro' => $src->intro,
-            'note' => $src->isCredit() ? null : $src->note, 'lines' => $lines,
-        ], $user);
-        Audit::log('invoice.duplicated', $copy, 'Neuer Entwurf als Kopie von '.$src->kindLabel().' '.($src->number ?? 'Entwurf'));
+            'delivery_from' => null, 'delivery_to' => null, 'buyer_reference' => $src->buyer_reference, 'intro' => $text($src->intro),
+            'note' => $src->isCredit() ? null : $text($src->note), 'lines' => $lines,
+        ], $user, $type);
+        if ($src->isOffer() && $type === '380') {
+            $copy->update(['quote_id' => $src->id]);
+        }
+        Audit::log('invoice.duplicated', $copy, 'Neuer Entwurf ('.$copy->kindLabel().') aus '.$src->kindLabel().' '.($src->number ?? 'Entwurf'));
 
         return $copy;
+    }
+
+    /**
+     * Angebot fertigstellen: Nummer AN001 …, Aussteller und Beträge einfrieren. Gültig bis = Datum + 30 Tage, wenn leer.
+     * Kein Festschreiben im Sinne der Rechnung (keine E-Rechnung), nur Empfänger und Positionen müssen da sein.
+     */
+    public static function finalizeOffer(Invoice $inv, User $user, ?string $issuedOn = null): Invoice
+    {
+        if (! $inv->isOffer() || ! $inv->isDraft()) {
+            throw new RuntimeException('Das Angebot ist schon fertiggestellt.');
+        }
+        $inv->load('lines');
+        if (trim((string) (((array) $inv->buyer)['name'] ?? '')) === '' || $inv->lines->isEmpty()) {
+            throw new RuntimeException('Bitte Empfänger und mindestens eine Position eintragen.');
+        }
+        $issued = $issuedOn ?: ($inv->issued_on?->format('Y-m-d') ?: date('Y-m-d'));
+
+        return DB::transaction(function () use ($inv, $user, $issued) {
+            $t = self::totals($inv);
+            $seller = Aussteller::snapshot();
+            $inv->fill([
+                'number' => self::nextNumber(Invoice::TYPE_OFFER), 'seller' => $seller, 'status' => 'festgeschrieben', 'finalized_at' => now(), 'issued_on' => $issued,
+                'due_on' => $inv->due_on?->format('Y-m-d') ?: date('Y-m-d', strtotime($issued.' +30 days')),
+                'net' => $t['net'] / 100, 'vat' => $t['vat'] / 100, 'gross' => $t['gross'] / 100, 'tax_mode' => $seller['tax_mode'],
+            ]);
+            $inv->save();
+            Audit::log('offer.finalized', $inv, 'Angebot '.$inv->number.' fertiggestellt: '.number_format($t['gross'] / 100, 2, ',', '.').' €', null, null, null, $user);
+
+            return $inv->refresh();
+        });
+    }
+
+    /** Angebot angenommen oder abgelehnt (oder wieder offen). */
+    public static function setOfferStatus(Invoice $inv, string $status, User $user): void
+    {
+        if (! $inv->isOffer() || $inv->isDraft() || $inv->status === 'abgerechnet' || ! in_array($status, ['angenommen', 'abgelehnt', 'festgeschrieben'], true)) {
+            throw new RuntimeException('Der Stand dieses Angebots lässt sich nicht ändern.');
+        }
+        $inv->update(['status' => $status]);
+        Audit::log('offer.status', $inv, 'Angebot '.$inv->number.': '.Invoice::OFFER_STATUS[$status], null, null, null, $user);
+    }
+
+    /** Angebot in eine Rechnung umwandeln: neuer Rechnungsentwurf mit denselben Positionen, Angebot gilt als „In Rechnung gestellt“. */
+    public static function offerToInvoice(Invoice $offer, User $user): Invoice
+    {
+        if (! $offer->isOffer() || $offer->isDraft() || $offer->status === 'abgerechnet') {
+            throw new RuntimeException('Aus diesem Angebot kann keine Rechnung erstellt werden.');
+        }
+
+        return DB::transaction(function () use ($offer, $user) {
+            $inv = self::duplicate($offer, $user, '380');
+            $inv->update(['note' => trim('Gemäß unserem Angebot '.$offer->number.' vom '.$offer->issued_on?->format('d.m.Y').".\n".(string) $inv->note)]);
+            $offer->update(['status' => 'abgerechnet']);
+            Audit::log('offer.invoiced', $offer, 'Angebot '.$offer->number.' in Rechnung umgewandelt (Entwurf '.$inv->id.')', null, null, null, $user);
+
+            return $inv->refresh();
+        });
     }
 
     /** @return array{groups: array, net: int, vat: int, gross: int} */
@@ -148,14 +209,18 @@ class Fakturierung
      */
     public static function nextNumber(string $type, int $year = 0): string
     {
-        $prefix = $type === '381' ? 'GS' : 'RE';
+        $prefix = match ($type) {
+            '381' => 'GS',
+            Invoice::TYPE_OFFER => 'AN',
+            default => 'RE',
+        };
         $max = 0;
         foreach (Invoice::query()->where('number', 'like', $prefix.'%')->lockForUpdate()->pluck('number') as $n) {
             if (preg_match('/^'.$prefix.'(\d+)$/', (string) $n, $m) === 1) {
                 $max = max($max, (int) $m[1]);
             }
         }
-        $start = $type === '381' ? 1 : max(1, (int) Aussteller::data()['inv_next_number']);
+        $start = $type === '380' ? max(1, (int) Aussteller::data()['inv_next_number']) : 1;
 
         return sprintf('%s%03d', $prefix, max($max + 1, $start));
     }

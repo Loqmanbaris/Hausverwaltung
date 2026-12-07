@@ -11,11 +11,19 @@ class Invoice extends Model
 {
     public const STATUS = ['entwurf' => 'Entwurf', 'festgeschrieben' => 'Festgeschrieben', 'versendet' => 'Versendet', 'storniert' => 'Storniert'];
 
+    /** Typen: 380 Rechnung, 381 Gutschrift, AN Angebot, WV Vorlage einer wiederkehrenden Rechnung */
+    public const TYPE_OFFER = 'AN';
+
+    public const TYPE_TEMPLATE = 'WV';
+
+    /** Stand eines Angebots (Spalte status) */
+    public const OFFER_STATUS = ['entwurf' => 'Entwurf', 'festgeschrieben' => 'Offen', 'versendet' => 'Versendet', 'angenommen' => 'Angenommen', 'abgelehnt' => 'Abgelehnt', 'abgerechnet' => 'In Rechnung gestellt'];
+
     protected $attributes = ['type' => '380', 'status' => 'entwurf', 'recipient_kind' => 'free', 'tax_mode' => 'regel'];
 
     protected $fillable = [
         'number', 'type', 'status', 'recipient_kind', 'tenant_id', 'owner_id', 'customer_id', 'buyer', 'seller', 'tax_mode', 'issued_on', 'due_on',
-        'delivery_from', 'delivery_to', 'buyer_reference', 'intro', 'note', 'original_id', 'net', 'vat', 'gross', 'xml', 'sent_on', 'paid_on', 'finalized_at', 'created_by',
+        'delivery_from', 'delivery_to', 'buyer_reference', 'intro', 'note', 'original_id', 'quote_id', 'net', 'vat', 'gross', 'xml', 'sent_on', 'paid_on', 'finalized_at', 'created_by',
     ];
 
     protected function casts(): array
@@ -106,6 +114,22 @@ class Invoice extends Model
         return $this->belongsTo(Tenant::class)->withTrashed();
     }
 
+    public function isOffer(): bool
+    {
+        return $this->type === self::TYPE_OFFER;
+    }
+
+    public function isTemplate(): bool
+    {
+        return $this->type === self::TYPE_TEMPLATE;
+    }
+
+    /** Angebot: gültig bis überschritten und noch nicht entschieden */
+    public function offerExpired(?string $today = null): bool
+    {
+        return $this->isOffer() && in_array($this->status, ['festgeschrieben', 'versendet'], true) && $this->due_on !== null && $this->due_on->format('Y-m-d') < ($today ?? date('Y-m-d'));
+    }
+
     public function isCredit(): bool
     {
         return $this->type === '381';
@@ -118,11 +142,16 @@ class Invoice extends Model
 
     public function kindLabel(): string
     {
-        return $this->isCredit() ? 'Gutschrift' : 'Rechnung';
+        return match ($this->type) {
+            '381' => 'Gutschrift',
+            self::TYPE_OFFER => 'Angebot',
+            self::TYPE_TEMPLATE => 'Vorlage',
+            default => 'Rechnung',
+        };
     }
 
     public function statusLabel(): string
     {
-        return self::STATUS[$this->status] ?? $this->status;
+        return ($this->isOffer() ? self::OFFER_STATUS : self::STATUS)[$this->status] ?? $this->status;
     }
 }

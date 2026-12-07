@@ -1,5 +1,11 @@
 @extends('layouts.app')
-@section('title', $inv ? 'Rechnung bearbeiten' : 'Rechnung erstellen')
+@php
+  $docType = $docType ?? ($inv?->type ?? '380');
+  $isOffer = $docType === \App\Models\Invoice::TYPE_OFFER;
+  $isTpl = $docType === \App\Models\Invoice::TYPE_TEMPLATE;
+  $docName = $isOffer ? 'Angebot' : ($isTpl ? 'Vorlage (wiederkehrende Rechnung)' : 'Rechnung');
+@endphp
+@section('title', $docName.($inv ? ' bearbeiten' : ' erstellen'))
 @section('content')
 @include('partials.sd-styles')
 @include('partials.sd-flash')
@@ -77,8 +83,9 @@
 <form method="POST" action="{{ $inv ? route('invoices.update', $inv) : route('invoices.store') }}" class="rc" id="rc-form">
   @csrf
   @if ($inv) @method('PUT') @endif
+  <input type="hidden" name="doc_type" value="{{ $docType }}">
   <div class="rc-top">
-    <h1>{{ $inv ? 'Rechnung bearbeiten' : 'Rechnung erstellen' }}</h1>
+    <h1>{{ $docName }} {{ $inv ? 'bearbeiten' : 'erstellen' }}</h1>
     <span class="rc-sw" title="Preise werden netto eingegeben"><label><input type="radio" checked><span>✓ Netto</span></label></span>
   </div>
   @if ($klein)<div class="alert warn">Die Rechnungsdaten stehen auf <strong>Kleinunternehmer (§ 19 UStG)</strong>. Alle Positionen werden ohne Umsatzsteuer geschrieben.</div>@endif
@@ -121,16 +128,20 @@
     </div>
     <div class="rc-col">
       <div class="rc-f"><label>Kundennummer</label><input readonly id="cust-no" value="{{ ((array) ($inv?->buyer ?? []))['customer_no'] ?? 'wird automatisch vergeben' }}"></div>
-      <div class="rc-f"><label>Rechnungsnummer</label><input readonly value="{{ $inv?->number ?? $nextNumber.' (wird automatisch vergeben)' }}"></div>
+      @unless ($isTpl)<div class="rc-f"><label>{{ $isOffer ? 'Angebotsnummer' : 'Rechnungsnummer' }}</label><input readonly value="{{ $inv?->number ?? ($isOffer ? 'AN… (wird beim Fertigstellen vergeben)' : $nextNumber.' (wird automatisch vergeben)') }}"></div>@endunless
       <div class="rc-f"><label for="buyer_reference">Referenz des Kunden</label><input id="buyer_reference" name="buyer_reference" maxlength="100" value="{{ old('buyer_reference', $inv?->buyer_reference) }}" placeholder="freiwillig, z. B. Bestellnummer"></div>
-      <div class="rc-f"><label for="issued_on">Datum</label><input id="issued_on" name="issued_on" type="date" value="{{ $d('issued_on') ?: date('Y-m-d') }}"></div>
-      <div class="rc-f"><label for="due_on">Zahlbar bis</label><input id="due_on" name="due_on" type="date" value="{{ $d('due_on') }}"></div>
-      <p class="rc-hint">Leer = {{ $defaults['due_days'] === 0 ? 'zahlbar sofort' : $defaults['due_days'].' Tage' }}. Der Leistungszeitraum kommt aus den Zeiträumen der Positionen, ohne Zeitraum gilt das Rechnungsdatum.</p>
+      @if ($isTpl)
+        <p class="rc-hint">Datum und Fälligkeit setzt der Lauf an jedem Termin selbst. In Bezeichnung, Zusatzzeile und Texten kannst du <strong>[Monat]</strong> (z. B. Dezember 2026), <strong>[Jahr]</strong> und <strong>[Zeitraum]</strong> (01.12.2026 bis 31.12.2026) schreiben, das wird jedes Mal ersetzt.</p>
+      @else
+      <div class="rc-f"><label for="issued_on">{{ $isOffer ? 'Angebotsdatum' : 'Datum' }}</label><input id="issued_on" name="issued_on" type="date" value="{{ $d('issued_on') ?: date('Y-m-d') }}"></div>
+      <div class="rc-f"><label for="due_on">{{ $isOffer ? 'Gültig bis' : 'Zahlbar bis' }}</label><input id="due_on" name="due_on" type="date" value="{{ $d('due_on') }}"></div>
+      <p class="rc-hint">@if ($isOffer) Leer = 30 Tage nach dem Angebotsdatum. @else Leer = {{ $defaults['due_days'] === 0 ? 'zahlbar sofort' : $defaults['due_days'].' Tage' }}. Der Leistungszeitraum kommt aus den Zeiträumen der Positionen, ohne Zeitraum gilt das Rechnungsdatum.@endif</p>
+      @endif
     </div>
   </div>
 
   <div class="rc-card">
-    <div class="rc-f"><label for="intro">Einleitungstext</label><textarea id="intro" name="intro" rows="2" maxlength="500">{{ old('intro', $inv?->intro ?: $introDefault) }}</textarea></div>
+    <div class="rc-f"><label for="intro">Einleitungstext</label><textarea id="intro" name="intro" rows="2" maxlength="500">{{ old('intro', $inv?->intro ?: ($isOffer ? 'Gerne bieten wir Ihnen die folgenden Leistungen an:' : $introDefault)) }}</textarea></div>
     <div class="rc-f"><label for="note">Weiterer Text (freiwillig, steht unter der Einleitung)</label><textarea id="note" name="note" rows="1" maxlength="2000">{{ old('note', $inv?->note) }}</textarea></div>
     <p class="rc-hint">Der Einleitungstext ist aus den <a href="{{ route('invoices.settings') }}">Rechnungsdaten</a> vorbelegt und lässt sich hier für diese Rechnung ändern.</p>
   </div>
@@ -140,7 +151,7 @@
       @foreach ($rows as $i => $r)
         <div class="rc-row">
           <div class="rc-nr" data-nr>{{ $i + 1 }}</div>
-          <div class="rc-f w-name"><label>Artikel / Bezeichnung</label><input name="lines[{{ $i }}][name]" value="{{ $r['name'] }}" maxlength="300" placeholder="Bezeichnung, z. B. Übernachtung"></div>
+          <div class="rc-f w-name"><label>Artikel / Bezeichnung</label><input name="lines[{{ $i }}][name]" value="{{ $r['name'] }}" maxlength="300" placeholder="{{ $articles->isNotEmpty() ? 'Artikel wählen oder Bezeichnung tippen' : 'Bezeichnung, z. B. Übernachtung' }}" list="article-list" autocomplete="off"></div>
           <div class="rc-f w-qty"><label>Anzahl</label><input name="lines[{{ $i }}][qty]" inputmode="decimal" value="{{ $r['qty'] }}" placeholder="1,00" data-calc></div>
           <div class="rc-f w-unit"><label>Einheit</label><select name="lines[{{ $i }}][unit]">@foreach (Berechnung::UNITS as $k => $label)<option value="{{ $k }}" @selected($r['unit'] === $k)>{{ $label }}</option>@endforeach</select></div>
           <div class="rc-f w-price"><label>a (netto €)</label><input name="lines[{{ $i }}][price]" inputmode="decimal" value="{{ $r['price'] }}" placeholder="0,00" data-calc></div>
@@ -162,16 +173,17 @@
         </div>
       @endforeach
     </div>
+    <datalist id="article-list">@foreach ($articles as $ar)<option value="{{ $ar->name }}">{{ $ar->number }} · {{ number_format((float) $ar->unit_net, 2, ',', '.') }} € netto / {{ $ar->unitLabel() }}</option>@endforeach</datalist>
     <datalist id="exempt-list">@foreach (Berechnung::EXEMPTIONS as $x)<option value="{{ $x }}">@endforeach</datalist>
     <div class="rc-add"><button type="button" id="more">⊕ Position</button></div>
     <div class="rc-bar"><div class="net"><small>Summe (Netto)</small><strong id="sum-net">0,00 €</strong></div><div><small>Gesamtbetrag</small><strong id="sum-gross">0,00 €</strong></div></div>
   </div>
-  <p class="rc-hint">Preis = Anzahl × Personen × a (Personen leer = 1). Steuersatz je Position wählbar.@unless ($klein) Vermietung an Firmen meist 19 %, Beherbergung 7 %.@endunless</p>
+  <p class="rc-hint">@if ($articles->isNotEmpty())Tippe in „Artikel / Bezeichnung“ und wähle einen Artikel, dann kommen Einheit, Preis und Steuersatz aus der <a href="{{ route('articles.index') }}">Artikelliste</a>. @endif Preis = Anzahl × Personen × a (Personen leer = 1). Steuersatz je Position wählbar.@unless ($klein) Vermietung an Firmen meist 19 %, Beherbergung 7 %.@endunless</p>
 
   <div class="rc-foot">
-    <a class="lnk" href="{{ $inv ? route('invoices.show', $inv) : route('invoices.index') }}">Abbrechen</a>
+    <a class="lnk" href="{{ $inv ? route('invoices.show', $inv) : route($isOffer ? 'offers.index' : 'invoices.index') }}">Abbrechen</a>
     <button class="lnk" type="submit" name="go" value="stay">Zwischenspeichern</button>
-    <button class="go" type="submit" name="go" value="preview">Weiter zur Vorschau</button>
+    <button class="go" type="submit" name="go" value="preview">{{ $isTpl ? 'Vorlage speichern' : 'Weiter zur Vorschau' }}</button>
   </div>
 </form>
 <script>
@@ -230,6 +242,17 @@
     if(!f||!t){return;}
     var nights=Math.round((Date.parse(t+'T12:00:00Z')-Date.parse(f+'T12:00:00Z'))/86400000);
     if(nights>0){row.querySelector('[name$="[qty]"]').value=nights;row.querySelector('select[name$="[unit]"]').value='DAY';}
+  });
+  // Artikel aus der Artikelliste: Name gewählt → Einheit, Preis, Steuersatz und Zusatzzeile übernehmen
+  var arts={!! json_encode($articles->mapWithKeys(fn ($a) => [$a->name => ['unit' => $a->unit, 'price' => number_format((float) $a->unit_net, 2, ',', ''), 'rate' => (int) $a->vat_rate, 'detail' => (string) $a->detail]])->all(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!};
+  box.addEventListener('change',function(e){
+    var n=e.target.name||'';if(!/\[name\]$/.test(n)){return;}
+    var a=arts[e.target.value];if(!a){return;}
+    var row=e.target.closest('.rc-row');
+    row.querySelector('select[name$="[unit]"]').value=a.unit;row.querySelector('[name$="[price]"]').value=a.price;
+    var r=row.querySelector('select[name$="[rate]"]');if(r&&!r.disabled){r.value=String(a.rate);}
+    if(a.detail){var dt=row.querySelector('[name$="[detail]"]');if(dt&&!dt.value){dt.value=a.detail;row.querySelector('details').open=true;}}
+    var q=row.querySelector('[name$="[qty]"]');if(!q.value){q.value='1';}
   });
   box.addEventListener('input',calc);box.addEventListener('change',calc);calc();
 })();
