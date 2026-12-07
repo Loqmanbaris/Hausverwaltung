@@ -2,6 +2,15 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Buchhaltung: Monatsübersicht
+1. Neuer erster Menüpunkt unter Buchhaltung: „Monatsübersicht“ (Adresse /buchhaltung).
+2. Oben Einnahmen, Ausgaben und Ergebnis des Jahres, dazu offene Rechnungen.
+3. Balkendiagramm Einnahmen (grün) und Ausgaben (rot) je Monat.
+4. Tabelle je Monat: Mieten, Rechnungen, Sonstiges, Einnahmen, Ausgaben, Saldo; ein Tipp auf den Monat öffnet dessen Umsätze.
+5. Ausgaben aufgeteilt in mit Beleg, Darlehensraten und noch ohne Beleg, dazu Ausgaben nach Kostenart.
+6. Auswahl Jahr und Bankkonto. Gezählt wird nach Buchungstag auf dem Konto.
+Keine Migration. Selbsttest: buchhaltung:selbsttest
+
 ## Buchhaltung geprüft: Fehler behoben, Kopieren, Zahlungserinnerung, Summen
 1. Fehler: Auf der Rechnung stand im Knopf „Senden mit PDF@if ($inv->xml) und XML@endif“. Jetzt „Senden mit PDF“ bzw. „… und XML“.
 2. Fehler: Wird der Buchungstag eines Kontoumsatzes korrigiert, übernehmen jetzt auch die Rechnungszahlungen daraus den neuen Tag („bezahlt am“ stimmte sonst nicht).
