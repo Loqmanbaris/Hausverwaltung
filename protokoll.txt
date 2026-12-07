@@ -1,19 +1,19 @@
-Ergebnis: OK (07.12.2026 21:37)
+Ergebnis: OK (07.12.2026 21:57)
 Server:  /var/www/hausverwaltung
 Zweig:   main
-Ziel:    a07f0a5 Merge pull request #31 from Loqmanbaris/claude/project-thread-qna3n2
+Ziel:    b58da10 Merge pull request #32 from Loqmanbaris/claude/project-thread-qna3n2
 
-=================== 07.12.2026 21:37:03 ===================
+=================== 07.12.2026 21:57:02 ===================
 Zweig: main
 Hole Stand von GitHub ...
 Warning: Identity file /home/hausverwaltung/.ssh/github_hausverwaltung not accessible: No such file or directory.
 
 Neu auf GitHub:
-  - Merge pull request #31 from Loqmanbaris/claude/project-thread-qna3n2
-  - Buchhaltung geprüft: drei Fehler behoben, Rechnung kopieren, Zahlungserinnerung, Summen
+  - Merge pull request #32 from Loqmanbaris/claude/project-thread-qna3n2
+  - Buchhaltung: Monatsübersicht mit Einnahmen, Ausgaben und Saldo je Monat
 
 Sicherung der Datenbank ...
-Sicherung erstellt: sicherung-2026-12-07-2137.bkp (53,7 MB, 94 Tabellen, 2103 Zeilen)
+Sicherung erstellt: sicherung-2026-12-07-2157.bkp (53,7 MB, 94 Tabellen, 2104 Zeilen)
 
 Wartungsmodus an ...
 Code übernehmen ...
@@ -27,6 +27,7 @@ Selbsttests ...
   OK      anpassen:selbsttest
   OK      ausgaben:selbsttest
   OK      bescheinigung:selbsttest
+  OK      buchhaltung:selbsttest
   OK      design:selbsttest
   OK      dokumente:selbsttest
   OK      einrichtung:selbsttest
@@ -71,4 +72,4 @@ Selbsttests ...
   OK      zinsen:selbsttest
   OK      zweifaktor:selbsttest
 
-FERTIG: Neuer Stand a07f0a5 – Merge pull request #31 from Loqmanbaris/claude/project-thread-qna3n2 ist online.
+FERTIG: Neuer Stand b58da10 – Merge pull request #32 from Loqmanbaris/claude/project-thread-qna3n2 ist online.
