@@ -479,6 +479,15 @@ class BankService
                     $p->update(['paid_on' => $data['booking_date']]);
                     $leases[$p->lease_id] = true;
                 }
+                // Rechnungszahlungen aus diesem Umsatz übernehmen den neuen Buchungstag (sonst stimmt „bezahlt am“ nicht)
+                if (\App\Support\Rechnung\Zahlungen::ready()) {
+                    foreach (\App\Models\InvoicePayment::query()->where('bank_transaction_id', $tx->id)->get() as $ip) {
+                        $ip->update(['paid_on' => $data['booking_date']]);
+                        if ($inv = \App\Models\Invoice::query()->find($ip->invoice_id)) {
+                            \App\Support\Rechnung\Zahlungen::sync($inv);
+                        }
+                    }
+                }
             }
             self::refreshStatus($tx->refresh());
 

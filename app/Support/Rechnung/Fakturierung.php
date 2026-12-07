@@ -98,6 +98,33 @@ class Fakturierung
         });
     }
 
+    /**
+     * Rechnung duplizieren (wie bei LexOffice): neuer Entwurf mit demselben Empfänger und denselben Positionen,
+     * Rechnungsdatum heute, Fälligkeit nach den Rechnungsdaten. Die Vorlage bleibt unverändert.
+     */
+    public static function duplicate(Invoice $src, User $user): Invoice
+    {
+        $today = date('Y-m-d');
+        $days = (int) (Aussteller::data()['inv_due_days'] ?? 14);
+        $lines = [];
+        foreach ($src->lines()->get() as $l) {
+            $lines[] = [
+                'name' => $l->name, 'quantity' => (float) $l->quantity, 'persons' => $l->persons !== null ? (float) $l->persons : null, 'unit' => $l->unit,
+                'unit_net' => number_format((float) $l->unit_net, 2, '.', ''), 'period_from' => $l->period_from?->format('Y-m-d'), 'period_to' => $l->period_to?->format('Y-m-d'),
+                'detail' => $l->detail, 'extra' => (bool) $l->extra, 'vat_rate' => (float) $l->vat_rate, 'exemption' => $l->exemption,
+            ];
+        }
+        $copy = self::save(null, [
+            'recipient_kind' => $src->recipient_kind, 'tenant_id' => $src->tenant_id, 'owner_id' => $src->owner_id, 'customer_id' => $src->customer_id,
+            'buyer' => (array) $src->buyer, 'issued_on' => $today, 'due_on' => date('Y-m-d', strtotime($today.' +'.max(0, $days).' days')),
+            'delivery_from' => null, 'delivery_to' => null, 'buyer_reference' => $src->buyer_reference, 'intro' => $src->intro,
+            'note' => $src->isCredit() ? null : $src->note, 'lines' => $lines,
+        ], $user);
+        Audit::log('invoice.duplicated', $copy, 'Neuer Entwurf als Kopie von '.$src->kindLabel().' '.($src->number ?? 'Entwurf'));
+
+        return $copy;
+    }
+
     /** @return array{groups: array, net: int, vat: int, gross: int} */
     public static function totals(Invoice $inv): array
     {
@@ -183,6 +210,10 @@ class Fakturierung
     {
         if ($orig->isCredit() || $orig->isDraft() || $orig->status === 'storniert' || $orig->number === null) {
             throw new RuntimeException('Diese Rechnung kann nicht storniert werden.');
+        }
+        // Wie bei LexOffice: erst die Zahlungen lösen, sonst hinge Geld an einer stornierten Rechnung und der Kontoumsatz gälte als erledigt
+        if (Zahlungen::ready() && $orig->payments()->exists()) {
+            throw new RuntimeException('Zu dieser Rechnung sind schon Zahlungen erfasst ('.\App\Support\Money::format($orig->paidAmount()).'). Bitte die Zahlungen unten zuerst entfernen, dann stornieren.');
         }
         $issued = $issuedOn ?: date('Y-m-d');
 

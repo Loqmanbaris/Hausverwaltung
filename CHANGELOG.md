@@ -2,6 +2,17 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Buchhaltung geprüft: Fehler behoben, Kopieren, Zahlungserinnerung, Summen
+1. Fehler: Auf der Rechnung stand im Knopf „Senden mit PDF@if ($inv->xml) und XML@endif“. Jetzt „Senden mit PDF“ bzw. „… und XML“.
+2. Fehler: Wird der Buchungstag eines Kontoumsatzes korrigiert, übernehmen jetzt auch die Rechnungszahlungen daraus den neuen Tag („bezahlt am“ stimmte sonst nicht).
+3. Fehler: Eine Rechnung mit erfassten Zahlungen lässt sich nicht mehr stornieren, bevor die Zahlungen entfernt sind (sonst hing Geld an einer stornierten Rechnung und der Umsatz galt als erledigt). Wie bei LexOffice.
+4. Rechnung: „Kopieren als neue Rechnung“ (auch beim Entwurf „Kopieren“) legt einen neuen Entwurf mit Empfänger und Positionen an, Datum heute.
+5. Rechnung: Vorlage „Zahlungserinnerung“ für die E-Mail mit offenem Betrag und Fälligkeit; bei überfälligen Rechnungen schon vorbelegt.
+6. Rechnung: Summen oben als Streifen (Rechnungsbetrag, bezahlt, offen, fällig/überfällig seit). Teilweise bezahlte Rechnungen nach Fälligkeit sind als überfällig markiert.
+7. Rechnungsliste: Suche nach Nummer, Empfänger oder Betrag, ganze Zeile antippbar, überfällige Fälligkeit rot, Summen als Streifen mit „Bezahlt im laufenden Jahr“, Zahlstand ohne Fremdfarben.
+8. Alle Umsätze: Summen der Auswahl (Eingänge, Ausgänge, Saldo, Anzahl) unter den Filtern.
+Keine Migration. Selbsttest: zahlung:selbsttest
+
 ## Leerstand und Mietverlust
 1. Neue Seite „Leerstand“ (Menü Vermietung): alle Einheiten ohne laufenden Mietvertrag mit Objekt, Fläche, leer seit und ob schon ein neuer Vertrag ansteht.
 2. Entgangene Kaltmiete je Einheit = Fläche × Mietspiegel (Standard 9 € pro m² und Monat), dazu Summe pro Monat, pro Jahr und bisher entgangen (ab dem Tag nach dem letzten Auszug).
