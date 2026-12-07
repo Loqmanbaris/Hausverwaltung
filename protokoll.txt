@@ -1,19 +1,19 @@
-Ergebnis: OK (07.12.2026 09:37)
+Ergebnis: OK (07.12.2026 21:37)
 Server:  /var/www/hausverwaltung
 Zweig:   main
-Ziel:    a72b38e Merge pull request #30 from Loqmanbaris/claude/project-thread-f68qci
+Ziel:    a07f0a5 Merge pull request #31 from Loqmanbaris/claude/project-thread-qna3n2
 
-=================== 07.12.2026 09:37:03 ===================
+=================== 07.12.2026 21:37:03 ===================
 Zweig: main
 Hole Stand von GitHub ...
 Warning: Identity file /home/hausverwaltung/.ssh/github_hausverwaltung not accessible: No such file or directory.
 
 Neu auf GitHub:
-  - Merge pull request #30 from Loqmanbaris/claude/project-thread-f68qci
-  - Leerstand und Mietverlust: Übersicht leerer Einheiten mit entgangener Kaltmiete (Fläche × Mietspiegel, Standard 9 €/m²)
+  - Merge pull request #31 from Loqmanbaris/claude/project-thread-qna3n2
+  - Buchhaltung geprüft: drei Fehler behoben, Rechnung kopieren, Zahlungserinnerung, Summen
 
 Sicherung der Datenbank ...
-Sicherung erstellt: sicherung-2026-12-07-0937.bkp (53,6 MB, 94 Tabellen, 2081 Zeilen)
+Sicherung erstellt: sicherung-2026-12-07-2137.bkp (53,7 MB, 94 Tabellen, 2103 Zeilen)
 
 Wartungsmodus an ...
 Code übernehmen ...
@@ -71,4 +71,4 @@ Selbsttests ...
   OK      zinsen:selbsttest
   OK      zweifaktor:selbsttest
 
-FERTIG: Neuer Stand a72b38e – Merge pull request #30 from Loqmanbaris/claude/project-thread-f68qci ist online.
+FERTIG: Neuer Stand a07f0a5 – Merge pull request #31 from Loqmanbaris/claude/project-thread-qna3n2 ist online.
