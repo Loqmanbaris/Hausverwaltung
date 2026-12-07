@@ -64,6 +64,7 @@ col.c1{width:16.6mm}col.c2{width:30mm}col.c3{width:49.7mm}col.c4{width:22.2mm}co
   $klein = ($s['tax_mode'] ?? 'regel') === 'klein';
   $due = $inv->due_on;
   $pay = ($due === null || ($inv->issued_on !== null && $due <= $inv->issued_on)) ? 'Zahlbar sofort, rein netto.' : 'Zahlbar bis '.$due->format('d.m.Y').', rein netto.';
+  if ($inv->isOffer()) { $pay = $due ? 'Dieses Angebot gilt bis zum '.$due->format('d.m.Y').'.' : 'Dieses Angebot ist freibleibend.'; }
 @endphp
 <div class="toolbar"><button type="button" onclick="window.print()">Drucken</button><a href="{{ route('invoices.pdf', $inv) }}">PDF herunterladen</a><span>{{ $inv->kindLabel() }} {{ $inv->number ?? '(Entwurf)' }}</span></div>
 <div class="sheet"><div class="bg">
@@ -74,7 +75,7 @@ col.c1{width:16.6mm}col.c2{width:30mm}col.c3{width:49.7mm}col.c4{width:22.2mm}co
   <div class="addr">
     <div>{{ $b['name'] ?? '' }}<br>{{ $b['street'] ?? '' }}<br>{{ $b['zip'] ?? '' }} {{ $b['city'] ?? '' }}@if ($country !== '' && Berechnung::countryCode($country) !== 'DE')<br>{{ $country }}@endif @if (! empty($b['vat_id']))<br>USt-IdNr. {{ $b['vat_id'] }}@endif</div>
     <div class="meta">
-      <span>{{ $credit ? 'Gs-Nr.:' : 'Re-Nr.:' }}</span><span class="r {{ $inv->number ? '' : 'draft' }}">{{ $inv->number ?? 'Entwurf' }}</span>
+      <span>{{ $credit ? 'Gs-Nr.:' : ($inv->isOffer() ? 'Ang.-Nr.:' : 'Re-Nr.:') }}</span><span class="r {{ $inv->number ? '' : 'draft' }}">{{ $inv->number ?? 'Entwurf' }}</span>
       <span>Datum:</span><span class="r">{{ $inv->issued_on?->format('d.m.Y') ?? date('d.m.Y') }}</span>
       @if ($orig?->number)<span>zu Re-Nr.:</span><span class="r">{{ $orig->number }}</span>@endif
     </div>

@@ -72,6 +72,11 @@ class DailyTasks
         $rent = RentLedger::syncAll();
         $lines[] = 'Mieten: '.$rent['leases'].' Verträge geprüft, '.$rent['created'].' neue Soll-Posten'.($rent['changed'] > 0 ? ', '.$rent['changed'].' angepasst' : '');
 
+        // Wiederkehrende Rechnungen anlegen (Wunsch Inhaber 07.12.2026, wie bei LexOffice)
+        foreach (\App\Support\Rechnung\Wiederkehrend::runDue() as $m) {
+            $lines[] = 'Wiederkehrende Rechnung: '.$m;
+        }
+
         // Erfüllte Ratenvereinbarungen abschließen (Paket 14)
         if (\Illuminate\Support\Facades\Schema::hasTable('installment_plans')) {
             $n = \App\Support\Interest\Raten::refreshAll();

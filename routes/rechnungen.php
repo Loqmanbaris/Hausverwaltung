@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\RecurringInvoiceController;
 use App\Http\Controllers\InvoiceCustomerController;
 use App\Http\Controllers\InvoicePaymentController;
 use App\Http\Middleware\EnsureAdmin;
@@ -12,6 +14,8 @@ Route::pattern('invoice', '[0-9]+');
 Route::pattern('customer', '[0-9]+');
 Route::pattern('payment', '[0-9]+');
 Route::pattern('tx', '[0-9]+');
+Route::pattern('article', '[0-9]+');
+Route::pattern('recurring', '[0-9]+');
 
 // Rechnungen schreiben (Paket 45), nur Administratoren
 Route::middleware([SecurityHeaders::class, 'auth', EnsureTwoFactor::class, EnsureAdmin::class])->group(function () {
@@ -24,6 +28,21 @@ Route::middleware([SecurityHeaders::class, 'auth', EnsureTwoFactor::class, Ensur
     Route::put('/rechnungen/kunden/{customer}', [InvoiceCustomerController::class, 'update'])->name('invoices.customers.update');
     Route::delete('/rechnungen/kunden/{customer}', [InvoiceCustomerController::class, 'destroy'])->name('invoices.customers.destroy');
     Route::get('/rechnungen/neu', [InvoiceController::class, 'create'])->name('invoices.create');
+    // Angebote, Artikel, wiederkehrende Rechnungen (Wunsch Inhaber 07.12.2026, wie bei LexOffice)
+    Route::get('/rechnungen/angebote', [InvoiceController::class, 'offers'])->name('offers.index');
+    Route::get('/rechnungen/angebote/neu', [InvoiceController::class, 'createOffer'])->name('offers.create');
+    Route::post('/rechnungen/{invoice}/angebot-stand', [InvoiceController::class, 'offerStatus'])->name('invoices.offer_status');
+    Route::post('/rechnungen/{invoice}/in-rechnung', [InvoiceController::class, 'offerToInvoice'])->name('invoices.offer_to_invoice');
+    Route::get('/rechnungen/artikel', [ArticleController::class, 'index'])->name('articles.index');
+    Route::post('/rechnungen/artikel', [ArticleController::class, 'store'])->name('articles.store');
+    Route::put('/rechnungen/artikel/{article}', [ArticleController::class, 'update'])->name('articles.update');
+    Route::delete('/rechnungen/artikel/{article}', [ArticleController::class, 'destroy'])->name('articles.destroy');
+    Route::get('/rechnungen/wiederkehrend', [RecurringInvoiceController::class, 'index'])->name('recurring_invoices.index');
+    Route::post('/rechnungen/wiederkehrend/neu', [RecurringInvoiceController::class, 'create'])->name('recurring_invoices.create');
+    Route::get('/rechnungen/wiederkehrend/{recurring}', [RecurringInvoiceController::class, 'edit'])->name('recurring_invoices.edit');
+    Route::put('/rechnungen/wiederkehrend/{recurring}', [RecurringInvoiceController::class, 'update'])->name('recurring_invoices.update');
+    Route::post('/rechnungen/wiederkehrend/{recurring}/jetzt', [RecurringInvoiceController::class, 'runNow'])->name('recurring_invoices.run');
+    Route::delete('/rechnungen/wiederkehrend/{recurring}', [RecurringInvoiceController::class, 'destroy'])->name('recurring_invoices.destroy');
     Route::post('/rechnungen', [InvoiceController::class, 'store'])->name('invoices.store');
     Route::get('/rechnungen/daten', [InvoiceController::class, 'settings'])->name('invoices.settings');
     Route::put('/rechnungen/daten', [InvoiceController::class, 'saveSettings'])->name('invoices.settings.save');

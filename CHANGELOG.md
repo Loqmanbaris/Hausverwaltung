@@ -2,6 +2,13 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Angebote, wiederkehrende Rechnungen, Artikelliste (wie bei LexOffice)
+1. Angebote (Menü Buchhaltung → Angebote): schreiben wie eine Rechnung, „Fertigstellen“ vergibt AN001 …, gültig bis (Standard 30 Tage), PDF und Druckansicht mit „Ang.-Nr.“ und „Dieses Angebot gilt bis …“, per E-Mail senden.
+2. Stand je Angebot: Offen, Versendet, Angenommen, Abgelehnt, In Rechnung gestellt; abgelaufene Angebote rot. „In Rechnung umwandeln“ legt einen Rechnungsentwurf mit denselben Positionen an („Gemäß unserem Angebot …“).
+3. Artikelliste (Rechnungen → Artikel): Bezeichnung, Einheit, Preis netto, USt, Zusatzzeile. In Rechnung und Angebot beim Tippen der Bezeichnung wählbar, Einheit, Preis und Steuersatz werden übernommen.
+4. Wiederkehrende Rechnungen (Rechnungen → Wiederkehrend, oder „Wiederkehrend einrichten“ in einer Rechnung): Vorlage, Rhythmus monatlich/vierteljährlich/halbjährlich/jährlich, nächster Termin, Ende, am Termin als Entwurf, festgeschrieben oder festgeschrieben und per E-Mail. Platzhalter [Monat], [Jahr], [Zeitraum]. Der tägliche Lauf legt fällige Rechnungen an (keine doppelten), Fehler kommen per E-Mail.
+Migration 2026_12_07_000001_create_articles_and_recurring_invoices. Selbsttest: angebote:selbsttest
+
 ## Buchhaltung: Monatsübersicht
 1. Neuer erster Menüpunkt unter Buchhaltung: „Monatsübersicht“ (Adresse /buchhaltung).
 2. Oben Einnahmen, Ausgaben und Ergebnis des Jahres, dazu offene Rechnungen.
