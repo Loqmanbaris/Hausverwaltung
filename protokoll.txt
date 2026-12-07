@@ -1,29 +1,32 @@
-Ergebnis: OK (07.12.2026 21:57)
+Ergebnis: OK (07.12.2026 22:12)
 Server:  /var/www/hausverwaltung
 Zweig:   main
-Ziel:    b58da10 Merge pull request #32 from Loqmanbaris/claude/project-thread-qna3n2
+Ziel:    26e2f6d Merge pull request #33 from Loqmanbaris/claude/project-thread-qna3n2
 
-=================== 07.12.2026 21:57:02 ===================
+=================== 07.12.2026 22:12:03 ===================
 Zweig: main
 Hole Stand von GitHub ...
 Warning: Identity file /home/hausverwaltung/.ssh/github_hausverwaltung not accessible: No such file or directory.
 
 Neu auf GitHub:
-  - Merge pull request #32 from Loqmanbaris/claude/project-thread-qna3n2
-  - Buchhaltung: Monatsübersicht mit Einnahmen, Ausgaben und Saldo je Monat
+  - Merge pull request #33 from Loqmanbaris/claude/project-thread-qna3n2
+  - Angebote, wiederkehrende Rechnungen und Artikelliste (wie LexOffice)
 
 Sicherung der Datenbank ...
-Sicherung erstellt: sicherung-2026-12-07-2157.bkp (53,7 MB, 94 Tabellen, 2104 Zeilen)
+Sicherung erstellt: sicherung-2026-12-07-2212.bkp (53,7 MB, 94 Tabellen, 2106 Zeilen)
 
 Wartungsmodus an ...
 Code übernehmen ...
 Datenbank umstellen ...
 
-   INFO  Nothing to migrate.  
+   INFO  Running migrations.  
+
+  2026_12_07_000001_create_articles_and_recurring_invoices ...... 20.11ms DONE
 
 
 Selbsttests ...
   OK      afa:selbsttest
+  OK      angebote:selbsttest
   OK      anpassen:selbsttest
   OK      ausgaben:selbsttest
   OK      bescheinigung:selbsttest
@@ -72,4 +75,4 @@ Selbsttests ...
   OK      zinsen:selbsttest
   OK      zweifaktor:selbsttest
 
-FERTIG: Neuer Stand b58da10 – Merge pull request #32 from Loqmanbaris/claude/project-thread-qna3n2 ist online.
+FERTIG: Neuer Stand 26e2f6d – Merge pull request #33 from Loqmanbaris/claude/project-thread-qna3n2 ist online.
