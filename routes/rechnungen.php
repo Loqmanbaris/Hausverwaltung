@@ -33,6 +33,7 @@ Route::middleware([SecurityHeaders::class, 'auth', EnsureTwoFactor::class, Ensur
     Route::delete('/rechnungen/{invoice}', [InvoiceController::class, 'destroy'])->name('invoices.destroy');
     Route::post('/rechnungen/{invoice}/festschreiben', [InvoiceController::class, 'finalize'])->name('invoices.finalize');
     Route::post('/rechnungen/{invoice}/gutschrift', [InvoiceController::class, 'credit'])->name('invoices.credit');
+    Route::post('/rechnungen/{invoice}/kopie', [InvoiceController::class, 'duplicate'])->name('invoices.duplicate');
     Route::post('/rechnungen/{invoice}/bezahlt', [InvoiceController::class, 'paid'])->name('invoices.paid');
     // Zahlungen zu Rechnungen (Zuordnung wie bei LexOffice)
     Route::post('/rechnungen/{invoice}/zahlungen', [InvoicePaymentController::class, 'store'])->name('invoices.payments.store');

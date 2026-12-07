@@ -11,6 +11,16 @@
   $num = fn ($v, $d = 2) => rtrim(rtrim(number_format((float) $v, $d, ',', '.'), '0'), ',');
   $units = \App\Support\Rechnung\Berechnung::UNITS;
   $mailBody = "Guten Tag,\n\nanbei erhalten Sie die ".$inv->kindLabel().' '.$inv->number.' über '.$sign.$eur($sum['gross']).".\n".($inv->isCredit() ? '' : 'Bitte überweisen Sie den Betrag bis zum '.$de($inv->due_on).".\n")."\nMit freundlichen Grüßen\n".($seller['name'] ?? '');
+  // Zahlungserinnerung (wie bei LexOffice): bei offener Rechnung nach Fälligkeit vorbelegt, sonst über den Knopf wählbar
+  $openNow = $inv->isPayable() ? $inv->openAmount() : 0.0;
+  $remind = $openNow > 0.004 && (request()->query('vorlage') === 'erinnerung' || (request()->query('vorlage') !== 'rechnung' && $inv->due_on !== null && $inv->due_on->format('Y-m-d') < date('Y-m-d')));
+  if ($remind) {
+      $mailSubject = 'Zahlungserinnerung zur Rechnung '.$inv->number;
+      $mailBody = "Guten Tag,\n\nsicher ist es Ihrer Aufmerksamkeit entgangen: Zur Rechnung ".$inv->number.' vom '.$de($inv->issued_on).' ist noch ein Betrag von '.$eur(round($openNow * 100)).' offen'
+          .($inv->due_on ? ' (fällig seit '.$de($inv->due_on).')' : '').".\nBitte überweisen Sie den Betrag in den nächsten 7 Tagen. Die Rechnung finden Sie noch einmal im Anhang.\n\nSollten Sie inzwischen bezahlt haben, betrachten Sie diese E-Mail bitte als gegenstandslos.\n\nMit freundlichen Grüßen\n".($seller['name'] ?? '');
+  } else {
+      $mailSubject = $inv->kindLabel().' '.$inv->number;
+  }
 @endphp
 <div class="sd-head">
   <h1>{{ $inv->kindLabel() }} {{ $inv->number ?? '(Entwurf)' }}</h1>
@@ -20,7 +30,18 @@
 @if ($errors->has('payment'))<div class="alert error">{{ $errors->first('payment') }}</div>@endif
 @if ($errors->has('tx'))<div class="alert error">{{ $errors->first('tx') }}</div>@endif
 @if ($errors->has('mail'))<div class="alert error">{{ $errors->first('mail') }}</div>@endif
-<p class="sd-muted">Status: <strong>{{ $inv->statusLabel() }}</strong>@if ($inv->isPayable()) · <strong>{{ $inv->payStateLabel() }}</strong>@endif @if ($inv->paid_on) · bezahlt am {{ $de($inv->paid_on) }}@elseif ($inv->isPayable() && $inv->paidAmount() > 0.004) · offen {{ $eur(round($inv->openAmount() * 100)) }}@endif @if ($original) · Gutschrift zu <a href="{{ route('invoices.show', $original) }}">{{ $original->number }}</a>@endif @if ($credit) · storniert durch <a href="{{ route('invoices.show', $credit) }}">{{ $credit->number }}</a>@endif</p>
+<p class="sd-muted">Status: <strong>{{ $inv->statusLabel() }}</strong>@if ($inv->isPayable()) · <strong>{{ $inv->payStateLabel() }}</strong>@if ($inv->payState() === 'teilbezahlt' && $inv->due_on && $inv->due_on->format('Y-m-d') < date('Y-m-d')) · <strong style="color:var(--st-late)">überfällig seit {{ $de($inv->due_on) }}</strong>@endif @endif @if ($inv->paid_on) · bezahlt am {{ $de($inv->paid_on) }}@elseif ($inv->isPayable() && $inv->paidAmount() > 0.004) · offen {{ $eur(round($inv->openAmount() * 100)) }}@endif @if ($original) · Gutschrift zu <a href="{{ route('invoices.show', $original) }}">{{ $original->number }}</a>@endif @if ($credit) · storniert durch <a href="{{ route('invoices.show', $credit) }}">{{ $credit->number }}</a>@endif</p>
+
+@if (! $inv->isDraft() && ! $inv->isCredit() && $paymentsReady)
+  @php($stOpen = $inv->isPayable() ? $inv->openAmount() : 0.0)
+  @php($stLate = $stOpen > 0.004 && $inv->due_on && $inv->due_on->format('Y-m-d') < date('Y-m-d'))
+  <div class="rt-stats" style="margin:0 0 1rem">
+    <div class="rt-stat"><strong>{{ $eur($sum['gross']) }}</strong><span>Rechnungsbetrag</span></div>
+    <div class="rt-stat"><strong class="rt-ok">{{ $eur(round($inv->paidAmount() * 100)) }}</strong><span>Bezahlt</span></div>
+    <div class="rt-stat"><strong @class(['rt-late' => $stOpen > 0.004])>{{ $eur(round($stOpen * 100)) }}</strong><span>Offen</span></div>
+    <div class="rt-stat"><strong @class(['rt-late' => $stLate])>{{ $inv->status === 'storniert' ? '–' : $de($inv->due_on) }}</strong><span>{{ $stLate ? 'Überfällig seit' : 'Fällig am' }}</span></div>
+  </div>
+@endif
 
 @if ($inv->isDraft())
   @if (count($problems) > 0)
@@ -57,7 +78,7 @@
   @php($open = $inv->openAmount())
   <div class="sd-card" id="zahlungen">
     <h2 style="margin-top:0">Zahlungen</h2>
-    <p style="margin-top:0">Rechnungsbetrag {{ $eur(round((float) $inv->gross * 100)) }} · bezahlt <strong>{{ $eur(round($inv->paidAmount() * 100)) }}</strong> · offen <strong style="{{ $open > 0.004 ? 'color:var(--danger)' : '' }}">{{ $eur(round($open * 100)) }}</strong></p>
+
     @if ($inv->payments->isNotEmpty())
       <table style="width:100%">
         <thead><tr><th>Datum</th><th>Herkunft</th><th style="text-align:right">Betrag</th><th></th></tr></thead>
@@ -116,6 +137,7 @@
       <a class="sd-btn sec" href="{{ route('invoices.edit', $inv) }}">Bearbeiten</a>
       <a class="sd-btn sec" href="{{ route('invoices.view', $inv) }}" target="_blank" rel="noopener">Vorschau / Drucken</a>
       <a class="sd-btn sec" href="{{ route('invoices.pdf', $inv) }}">PDF (Entwurf)</a>
+      <form method="POST" action="{{ route('invoices.duplicate', $inv) }}" style="display:inline">@csrf<button class="sd-btn sec" type="submit">Kopieren</button></form>
       <form method="POST" action="{{ route('invoices.destroy', $inv) }}" style="display:inline" onsubmit="return confirm('Entwurf löschen?')">@csrf @method('DELETE')<button class="sd-btn sec" type="submit">Löschen</button></form>
     </div>
     <form method="POST" action="{{ route('invoices.finalize', $inv) }}" style="display:grid;gap:.5rem" onsubmit="return confirm('Festschreiben? Danach ist die Rechnung unveränderlich und bekommt ihre Nummer.')">
@@ -130,6 +152,7 @@
       <a class="sd-btn" href="{{ route('invoices.pdf', $inv) }}">PDF herunterladen</a>
       <a class="sd-btn sec" href="{{ route('invoices.view', $inv) }}" target="_blank" rel="noopener">Ansicht / Drucken</a>
       @if ($inv->xml)<a class="sd-btn sec" href="{{ route('invoices.xml', $inv) }}">E-Rechnung (XML)</a>@endif
+      <form method="POST" action="{{ route('invoices.duplicate', $inv) }}" style="display:inline">@csrf<button class="sd-btn sec" type="submit" title="Neuer Entwurf mit demselben Empfänger und denselben Positionen">Kopieren als neue Rechnung</button></form>
       @unless ($inv->isCredit())
         @if ($inv->isPayable() || $inv->paid_on)
           <form method="POST" action="{{ route('invoices.paid', $inv) }}" style="display:inline">@csrf<button class="sd-btn sec" type="submit">{{ $inv->openAmount() > 0.004 ? 'Als bezahlt markieren' : 'Wieder als offen markieren' }}</button></form>
@@ -140,13 +163,18 @@
         <form method="POST" action="{{ route('invoices.credit', $inv) }}" style="display:inline" onsubmit="return confirm('Stornieren? Es wird eine Gutschrift über den ganzen Betrag erstellt.')">@csrf<button class="sd-btn sec" type="submit">Stornieren (Gutschrift)</button></form>
       @endif
     </div>
-    <h3 style="margin:.4rem 0">Per E-Mail senden</h3>
+    <h3 style="margin:.4rem 0" id="mail">{{ $remind ? 'Zahlungserinnerung per E-Mail senden' : 'Per E-Mail senden' }}</h3>
+    @if ($openNow > 0.004)
+      <p class="sd-muted" style="margin:0 0 .5rem">Vorlage:
+        <a href="{{ route('invoices.show', ['invoice' => $inv, 'vorlage' => 'rechnung']) }}#mail" @if (! $remind) style="font-weight:700" @endif>Rechnung</a> ·
+        <a href="{{ route('invoices.show', ['invoice' => $inv, 'vorlage' => 'erinnerung']) }}#mail" @if ($remind) style="font-weight:700" @endif>Zahlungserinnerung</a></p>
+    @endif
     <form method="POST" action="{{ route('invoices.mail', $inv) }}" style="display:grid;gap:.5rem">
       @csrf
       <input name="to" type="email" required value="{{ old('to', $b['email'] ?? '') }}" placeholder="E-Mail-Adresse" style="padding:.55rem;border:1px solid var(--line-strong);border-radius:.5rem;font:inherit">
-      <input name="subject" required value="{{ old('subject', $inv->kindLabel().' '.$inv->number) }}" style="padding:.55rem;border:1px solid var(--line-strong);border-radius:.5rem;font:inherit">
+      <input name="subject" required value="{{ old('subject', $mailSubject) }}" style="padding:.55rem;border:1px solid var(--line-strong);border-radius:.5rem;font:inherit">
       <textarea name="body" rows="6" required style="padding:.55rem;border:1px solid var(--line-strong);border-radius:.5rem;font:inherit">{{ old('body', $mailBody) }}</textarea>
-      <button class="sd-btn" type="submit">Senden mit PDF@if ($inv->xml) und XML@endif</button>
+      <button class="sd-btn" type="submit">{{ $remind ? 'Zahlungserinnerung senden' : 'Senden' }} mit PDF{{ $inv->xml ? ' und XML' : '' }}</button>
     </form>
   @endif
 </div>

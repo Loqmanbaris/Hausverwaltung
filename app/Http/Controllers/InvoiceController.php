@@ -25,8 +25,22 @@ class InvoiceController extends Controller
         $all = Invoice::query()->when($ready, fn ($q) => $q->with('payments'))
             ->orderByRaw('case when number is null then 0 else 1 end')->orderByDesc('issued_on')->orderByDesc('id')->limit(500)->get();
         $today = date('Y-m-d');
+        // Im laufenden Jahr eingegangene Zahlungen (über alle Rechnungen, nicht nur die angezeigten)
+        $paidYear = $ready ? (float) \App\Models\InvoicePayment::query()->whereBetween('paid_on', [date('Y').'-01-01', date('Y').'-12-31'])->sum('amount') : 0.0;
+        // Suche nach Nummer, Empfänger oder Betrag (wie bei LexOffice oben in der Liste)
+        $q = trim(mb_substr((string) $request->query('suche', ''), 0, 60));
+        $full = $all;
+        if ($q !== '') {
+            $amount = Money::parse($q);
+            $needle = mb_strtolower($q);
+            $all = $all->filter(fn (Invoice $i) => str_contains(mb_strtolower((string) $i->number), $needle)
+                || str_contains(mb_strtolower((string) (((array) $i->buyer)['name'] ?? '')), $needle)
+                || ($amount !== null && (abs((float) $i->gross - (float) $amount) < 0.005 || abs($i->openAmount() - (float) $amount) < 0.005)))->values();
+        }
         $open = $all->filter(fn (Invoice $i) => $i->openAmount() > 0.004);
         $overdue = $open->filter(fn (Invoice $i) => $i->due_on !== null && $i->due_on->format('Y-m-d') < $today);
+        $fullOpen = $full->filter(fn (Invoice $i) => $i->openAmount() > 0.004);
+        $fullOverdue = $fullOpen->filter(fn (Invoice $i) => $i->due_on !== null && $i->due_on->format('Y-m-d') < $today);
         $tab = (string) $request->query('stand', 'alle');
         $tabs = [
             'alle' => ['Alle', $all],
@@ -40,9 +54,10 @@ class InvoiceController extends Controller
         }
 
         return view('invoices.index', [
-            'invoices' => $tabs[$tab][1]->values(), 'tabs' => $tabs, 'tab' => $tab, 'today' => $today, 'issues' => Aussteller::issues(),
-            'openSum' => (float) $open->sum(fn (Invoice $i) => $i->openAmount()), 'openCount' => $open->count(),
-            'overdueSum' => (float) $overdue->sum(fn (Invoice $i) => $i->openAmount()), 'overdueCount' => $overdue->count(),
+            'invoices' => $tabs[$tab][1]->values(), 'tabs' => $tabs, 'tab' => $tab, 'today' => $today, 'q' => $q, 'paidYear' => $paidYear, 'issues' => Aussteller::issues(),
+            // Summen oben immer über alle Rechnungen, unabhängig von der Suche
+            'openSum' => (float) $fullOpen->sum(fn (Invoice $i) => $i->openAmount()), 'openCount' => $fullOpen->count(),
+            'overdueSum' => (float) $fullOverdue->sum(fn (Invoice $i) => $i->openAmount()), 'overdueCount' => $fullOverdue->count(),
         ]);
     }
 
@@ -147,6 +162,14 @@ class InvoiceController extends Controller
         }
 
         return redirect()->route('invoices.show', $c)->with('status', 'Die Gutschrift '.$c->number.' ist erstellt. Die Rechnung '.$invoice->number.' gilt als storniert.');
+    }
+
+    /** Neuer Entwurf als Kopie (Empfänger und Positionen übernehmen). */
+    public function duplicate(Request $request, Invoice $invoice)
+    {
+        $copy = Fakturierung::duplicate($invoice->load('lines'), $request->user());
+
+        return redirect()->route('invoices.edit', $copy)->with('status', 'Kopie von '.$invoice->kindLabel().' '.($invoice->number ?? '(Entwurf)').' als neuer Entwurf angelegt. Prüfe Datum und Positionen und speichere.');
     }
 
     public function paid(Request $request, Invoice $invoice)

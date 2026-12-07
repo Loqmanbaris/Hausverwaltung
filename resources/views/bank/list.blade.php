@@ -30,7 +30,7 @@
 .ul-modes a:last-child{border-right:0}
 .ul-modes a.on{background:var(--ok-bg);box-shadow:inset 0 -3px 0 var(--ok)}
 .ul-modes .n{border-radius:1rem;font-size:.8rem;font-weight:700;padding:.05rem .55rem;color:#fff;background:var(--brand,#f97316)}
-.ul-modes .n.blue{background:#2563eb}
+.ul-modes .n.blue{background:var(--hv-dark)}
 .ul-modes svg{width:1.2rem;height:1.2rem;flex:0 0 auto}
 .ul-filter{display:grid;grid-template-columns:1fr .8fr 1fr 1.4fr;gap:.6rem;margin:0 0 .9rem}
 .ul-filter label,.ul-flabel{display:flex;flex-direction:column;gap:.15rem;font-size:.78rem;color:var(--muted);margin:0;position:relative}
@@ -167,6 +167,19 @@
     <input type="search" name="suche" value="{{ $q }}" placeholder="Name, Zweck, Betrag"></label>
 </form>
 
+@php
+  // Summen der angezeigten Umsätze (wie bei LexOffice unter der Filterzeile)
+  $sumIn = round((float) $txs->filter(fn ($t) => (float) $t->amount > 0)->sum('amount'), 2);
+  $sumOut = round((float) $txs->filter(fn ($t) => (float) $t->amount < 0)->sum('amount'), 2);
+@endphp
+@if ($txs->isNotEmpty())
+  <div class="rt-stats" style="margin:0 0 1rem">
+    <div class="rt-stat"><strong class="rt-ok">{{ Money::format($sumIn) }}</strong><span>Eingänge</span></div>
+    <div class="rt-stat"><strong class="rt-late">{{ Money::format($sumOut) }}</strong><span>Ausgänge</span></div>
+    <div class="rt-stat"><strong>{{ Money::format($sumIn + $sumOut) }}</strong><span>Saldo der Auswahl</span></div>
+    <div class="rt-stat"><strong>{{ $txs->count() }}</strong><span>Umsätze</span></div>
+  </div>
+@endif
 <div @class(['ul-wrap', 'has-sel' => $panel !== null])>
   <div class="ul-table">
     <div class="ul-head"><span class="ul-bank">Konto</span><span>Umsatz</span><span style="text-align:right">Betrag</span><span>Zuordnung</span></div>

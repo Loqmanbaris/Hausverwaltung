@@ -51,6 +51,8 @@ class ZahlungSelbsttest extends Command
                 && \App\Http\Controllers\BankController::period('2024-02') === ['2024-02-01', '2024-02-29', '2024-02']
                 && \App\Http\Controllers\BankController::period('x') === [null, null, ''],
             'Seiten' => Route::has('bank.invoices.assign') && Route::has('invoices.payments.store') && Route::has('invoices.payments.destroy'),
+            'Kopieren und Zahlungserinnerung' => Route::has('invoices.duplicate') && method_exists(\App\Support\Rechnung\Fakturierung::class, 'duplicate')
+                && str_contains((string) file_get_contents(resource_path('views/invoices/show.blade.php')), 'Zahlungserinnerung'),
             'Ansichten' => view()->exists('bank.invoice-assign') && view()->exists('invoices.index') && view()->exists('invoices.show'),
         ];
         $this->line('Selbsttest Zahlungen zu Rechnungen');
