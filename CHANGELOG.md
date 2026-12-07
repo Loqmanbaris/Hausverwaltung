@@ -2,6 +2,14 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Leerstand und Mietverlust
+1. Neue Seite „Leerstand“ (Menü Vermietung): alle Einheiten ohne laufenden Mietvertrag mit Objekt, Fläche, leer seit und ob schon ein neuer Vertrag ansteht.
+2. Entgangene Kaltmiete je Einheit = Fläche × Mietspiegel (Standard 9 € pro m² und Monat), dazu Summe pro Monat, pro Jahr und bisher entgangen (ab dem Tag nach dem letzten Auszug).
+3. Mietspiegel ist auf der Seite für Administratoren änderbar (Einstellung `leerstand_satz_qm`, protokolliert).
+4. Montage-Wohnungen zählen nicht mit; Einheiten ohne Fläche werden mit Link zum Nachtragen markiert.
+5. Kachel „Vermietung“ auf der Übersicht zeigt den monatlichen Mietverlust mit Link zur Seite.
+Neuer Selbsttest `leerstand:selbsttest`. Keine Migration.
+
 ## Neues Aussehen „Portal-Stil, aufgeräumt“
 1. Kopfleiste hell, Seitenmenü bleibt anthrazit wie im Telemaster-Portal; aktiver Menüpunkt in der Farbe der Hausverwaltung.
 2. Karten, Tabellen, Knöpfe und Felder einheitlich: weiße Karten mit feinem Rahmen, Tabellenkopf grau hinterlegt, Stand als farbiger Punkt (bezahlt grün, überfällig rot, teilweise gelb).

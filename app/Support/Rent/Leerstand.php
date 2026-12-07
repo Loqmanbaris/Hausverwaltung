@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Support\Rent;
+
+use App\Models\Lease;
+use App\Models\Unit;
+use App\Models\User;
+use App\Support\Settings;
+use DateTimeImmutable;
+use Throwable;
+
+/**
+ * Leerstand und Mietverlust: Welche Einheiten stehen heute leer und wie viel Kaltmiete entgeht dadurch?
+ * Gerechnet wird mit Fläche × Satz pro m² (ortsübliche Miete, Einstellung „leerstand_satz_qm“, Standard 9 €).
+ * Montage-Wohnungen (tageweise Beherbergung) zählen nicht mit, für sie passt kein Mietspiegel.
+ */
+class Leerstand
+{
+    public const SETTING = 'leerstand_satz_qm';
+
+    public const DEFAULT_RATE = 9.0;
+
+    /** Durchschnittliche Tage pro Monat (365,25 / 12). */
+    private const DAYS_PER_MONTH = 30.4375;
+
+    public static function rate(): float
+    {
+        $v = Settings::get(self::SETTING);
+
+        return $v !== null && is_numeric($v) ? (float) $v : self::DEFAULT_RATE;
+    }
+
+    /**
+     * @return array{rows: array<int, array>, rate: float, units: int, vacant: int, area: float, vacant_area: float,
+     *               monthly: float, yearly: float, accrued: float, missing_area: int, montage: int}
+     */
+    public static function build(User $user, ?int $ownerId = null, ?string $today = null, ?float $rate = null): array
+    {
+        $today ??= date('Y-m-d');
+        $rate ??= self::rate();
+
+        $all = Unit::visibleTo($user)
+            ->join('properties as p', 'p.id', '=', 'units.property_id')
+            ->whereNull('p.deleted_at')
+            ->when($ownerId, fn ($q) => $q->where('p.owner_id', $ownerId))
+            ->select('units.*')->with('property')->get();
+        $montage = $all->where('usage_type', 'montage')->count();
+        $units = $all->reject(fn ($u) => $u->usage_type === 'montage')->values();
+
+        $busy = Lease::query()->activeOn($today)->whereIn('unit_id', $units->pluck('id'))->pluck('unit_id')->flip();
+        $vacant = $units->reject(fn ($u) => isset($busy[$u->id]))->values();
+
+        $ids = $vacant->pluck('id');
+        $lastEnd = Lease::query()->whereIn('unit_id', $ids)->whereNotNull('end_date')->where('end_date', '<', $today)
+            ->selectRaw('unit_id, max(end_date) as e')->groupBy('unit_id')->pluck('e', 'unit_id');
+        $nextStart = Lease::query()->whereIn('unit_id', $ids)->where('start_date', '>', $today)
+            ->selectRaw('unit_id, min(start_date) as s')->groupBy('unit_id')->pluck('s', 'unit_id');
+
+        $now = new DateTimeImmutable($today);
+        $rows = [];
+        foreach ($vacant as $u) {
+            $area = $u->area_sqm !== null ? (float) $u->area_sqm : null;
+            $since = isset($lastEnd[$u->id]) ? (new DateTimeImmutable($lastEnd[$u->id]))->modify('+1 day') : null;
+            $next = isset($nextStart[$u->id]) ? new DateTimeImmutable($nextStart[$u->id]) : null;
+            $monthly = $area !== null ? round($area * $rate, 2) : null;
+            $months = $since ? max(0, (int) $since->diff($now)->days) / self::DAYS_PER_MONTH : null;
+            $rows[] = [
+                'unit' => $u,
+                'area' => $area,
+                'since' => $since,
+                'next' => $next,
+                'months' => $months !== null ? round($months, 1) : null,
+                'monthly' => $monthly,
+                'accrued' => ($monthly !== null && $months !== null) ? round($monthly * $months, 2) : null,
+            ];
+        }
+        // Längster Leerstand zuerst, „noch nie vermietet“ ans Ende
+        usort($rows, fn ($a, $b) => ($a['since'] ? $a['since']->format('Y-m-d') : '9999') <=> ($b['since'] ? $b['since']->format('Y-m-d') : '9999'));
+
+        $monthlySum = array_sum(array_map(fn ($r) => (float) $r['monthly'], $rows));
+
+        return [
+            'rows' => $rows,
+            'rate' => $rate,
+            'units' => $units->count(),
+            'vacant' => count($rows),
+            'area' => (float) $units->sum('area_sqm'),
+            'vacant_area' => (float) array_sum(array_map(fn ($r) => (float) $r['area'], $rows)),
+            'monthly' => round($monthlySum, 2),
+            'yearly' => round($monthlySum * 12, 2),
+            'accrued' => round(array_sum(array_map(fn ($r) => (float) $r['accrued'], $rows)), 2),
+            'missing_area' => count(array_filter($rows, fn ($r) => $r['area'] === null)),
+            'montage' => $montage,
+        ];
+    }
+
+    /** Für die Übersicht: entgangene Kaltmiete pro Monat, null bei Fehler. */
+    public static function monthlyLoss(User $user, ?int $ownerId = null): ?float
+    {
+        try {
+            return self::build($user, $ownerId)['monthly'];
+        } catch (Throwable) {
+            return null;
+        }
+    }
+}

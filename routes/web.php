@@ -108,3 +108,4 @@ require __DIR__ . '/pwa.php';
 require __DIR__ . '/rechnungen.php';
 require __DIR__ . '/scan.php';
 require __DIR__ . '/bescheinigungen.php';
+require __DIR__ . '/leerstand.php';
