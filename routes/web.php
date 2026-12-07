@@ -109,3 +109,4 @@ require __DIR__ . '/rechnungen.php';
 require __DIR__ . '/scan.php';
 require __DIR__ . '/bescheinigungen.php';
 require __DIR__ . '/leerstand.php';
+require __DIR__ . '/buchhaltung.php';
