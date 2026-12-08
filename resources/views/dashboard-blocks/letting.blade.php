@@ -9,7 +9,7 @@
     <div class="ck-bar"><i style="width:{{ $lt['quote'] }}%"></i></div>
 
     @php($lsRate = \App\Support\Rent\Leerstand::rate())
-    @php($loss = (float) $lt['vacant']->reject(fn ($v) => $v['unit']->usage_type === 'montage')->sum(fn ($v) => $v['area'] * \App\Support\Rent\Leerstand::rateFor($v['unit'], $lsRate)))
+    @php($loss = (float) $lt['vacant']->reject(fn ($v) => in_array($v['unit']->usage_type, \App\Support\Rent\Leerstand::NOT_VACANT, true))->sum(fn ($v) => $v['area'] * \App\Support\Rent\Leerstand::rateFor($v['unit'], $lsRate)))
     <div class="ck-sub">Leer ({{ $lt['vacant']->count() }})@if (Route::has('vacancy.index')) · <a href="{{ route('vacancy.index') }}">{{ $loss > 0 ? 'fehlen ca. '.number_format($loss, 0, ',', '.').' € Kaltmiete im Monat' : 'Leerstand und Mietverlust' }}</a>@endif</div>
     @if ($lt['vacant']->isEmpty())
       <p class="ck-done" style="margin:.3rem 0">✓ Keine Einheit leer.</p>

@@ -2,6 +2,12 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Leerstand: Nutzungsart direkt in der Liste, neu „Selbstnutzung“
+1. Auf der Leerstand-Seite hat jede Wohnung eine Auswahl „Nutzung“ (Wohnen, Gewerbe, Montage-Wohnung, Selbstnutzung); gespeichert wird zusammen mit dem Preis pro m².
+2. Neue Nutzungsart „Selbstnutzung“: zählt weder als Leerstand noch in der Vermietungsquote der Übersicht.
+3. Montage- und selbst genutzte Wohnungen stehen unten unter „Nicht als Leerstand gezählt“, mit Link zum Zurückstellen.
+Keine Migration.
+
 ## Leerstand: Preis pro m² je Wohnung
 1. Jede Wohnung hat ein Feld „Kaltmiete pro m²“ (Einheit bearbeiten und direkt in der Leerstand-Liste, Knopf „Preise speichern“).
 2. Mietverlust, Summen und Kachel „Vermietung“ rechnen mit dem Preis der Wohnung; ist er leer, gilt der allgemeine Satz (9 €).

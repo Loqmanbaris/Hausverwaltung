@@ -8,6 +8,7 @@
   $eur = fn ($v) => number_format((float) $v, 0, ',', '.').' €';
   $qm = fn ($v) => number_format((float) $v, 1, ',', '.').' m²';
   $rate = number_format($d['rate'], 2, ',', '.');
+  $short = ['wohnen' => 'Wohnen', 'gewerbe_option' => 'Gewerbe mit USt', 'gewerbe_ohne_option' => 'Gewerbe ohne USt', 'montage' => 'Montage-Wohnung', 'selbst' => 'Selbstnutzung'];
 @endphp
 <div class="sd-head"><h1>Leerstand und Mietverlust</h1></div>
 <p class="sd-muted">Alle Einheiten, die heute keinen laufenden Mietvertrag haben. Die entgangene Kaltmiete ist Fläche × Preis pro m² und Monat. Den Preis kannst du je Wohnung eintragen; leer gilt der allgemeine Satz von {{ $rate }} €. „Bisher entgangen“ zählt ab dem Tag nach dem Auszug des letzten Mieters.</p>
@@ -34,13 +35,13 @@
     @csrf @method('PUT')
     @if ($ownerId)<input type="hidden" name="eigentuemer" value="{{ $ownerId }}">@endif
     <div class="sd-table-wrap"><table class="sd rt-stack">
-      <thead><tr><th>Einheit</th><th>Objekt</th><th class="rt-num">Fläche</th><th class="rt-num">Preis pro m²</th><th>Leer seit</th><th class="rt-num">Fehlt pro Monat</th><th class="rt-num">Bisher entgangen</th></tr></thead>
+      <thead><tr><th>Einheit</th><th>Nutzung</th><th class="rt-num">Fläche</th><th class="rt-num">Preis pro m²</th><th>Leer seit</th><th class="rt-num">Fehlt pro Monat</th><th class="rt-num">Bisher entgangen</th></tr></thead>
       <tbody>
         @foreach ($d['rows'] as $r)
           @php($u = $r['unit'])
           <tr>
-            <td data-label="Einheit"><a href="{{ route('properties.show', $u->property_id) }}">{{ $u->label }}</a><br><span class="sd-muted">{{ $u->usageLabel() }} · <a href="{{ route('units.edit', $u) }}" title="z. B. als Montage-Wohnung kennzeichnen">Nutzung ändern</a></span></td>
-            <td data-label="Objekt">{{ $u->property?->name }}</td>
+            <td data-label="Einheit"><a href="{{ route('properties.show', $u->property_id) }}">{{ $u->label }}</a><br><span class="sd-muted">{{ $u->property?->name }}</span></td>
+            <td data-label="Nutzung"><select name="nutzung[{{ $u->id }}]" aria-label="Nutzungsart für {{ $u->label }}" style="padding:.25rem;border:1px solid var(--line-strong);border-radius:.4rem;font:inherit;font-size:.9rem;min-width:9.5rem">@foreach ($short as $k => $t)<option value="{{ $k }}" @selected(old('nutzung.'.$u->id, $u->usage_type) === $k)>{{ $t }}</option>@endforeach</select></td>
             <td data-label="Fläche" class="rt-num">@if ($r['area'] !== null){{ $qm($r['area']) }}@else<a class="rt-part" href="{{ route('units.edit', $u) }}">Fläche fehlt</a>@endif</td>
             <td data-label="Preis pro m²" class="rt-num"><input name="preis[{{ $u->id }}]" inputmode="decimal" aria-label="Preis pro m² für {{ $u->label }}" value="{{ old('preis.'.$u->id, $u->rent_per_sqm !== null ? number_format((float) $u->rent_per_sqm, 2, ',', '') : '') }}" placeholder="{{ $rate }}" style="width:5.5rem;padding:.3rem;border:1px solid var(--line-strong);border-radius:.4rem;font:inherit;text-align:right"> €</td>
             <td data-label="Leer seit">
@@ -53,17 +54,25 @@
         @endforeach
       </tbody>
     </table></div>
-    <div style="margin-top:.6rem"><button class="sd-btn small" type="submit">Preise speichern</button> <span class="sd-muted">Leeres Feld = allgemeiner Satz ({{ $rate }} €).</span></div>
+    <div style="margin-top:.6rem"><button class="sd-btn small" type="submit">Speichern</button> <span class="sd-muted">Preis leer = allgemeiner Satz ({{ $rate }} €). Montage-Wohnung oder Selbstnutzung wählen, dann zählt die Wohnung nicht mehr als Leerstand.</span></div>
     </form>
     @if ($d['missing_area'] > 0)
       <p class="rt-part" style="margin:.6rem 0 0">Bei {{ $d['missing_area'] }} {{ $d['missing_area'] === 1 ? 'Einheit fehlt' : 'Einheiten fehlt' }} die Wohnfläche. Ohne Fläche kann der Verlust nicht gerechnet werden.</p>
     @endif
   @endif
-  @if ($d['montage'] > 0)
-    <p class="sd-muted" style="margin:.6rem 0 0">Montage-Wohnungen ({{ $d['montage'] }}) sind nicht mitgezählt, sie werden tageweise vermietet.</p>
-  @endif
-  <p class="sd-muted" style="margin:.6rem 0 0">Eine Wohnung als Montage-Wohnung führen: in der Zeile auf „Nutzung ändern“ tippen, bei „Nutzungsart“ <strong>Montage-Wohnung (Beherbergung)</strong> wählen und speichern. Sie zählt dann nicht mehr als Leerstand.</p>
 </div>
+
+@if ($d['excluded']->isNotEmpty())
+  <div class="sd-card">
+    <h2 style="margin-top:0">Nicht als Leerstand gezählt</h2>
+    <p class="sd-muted" style="margin-top:0">Montage-Wohnungen (tageweise vermietet) und selbst genutzte Wohnungen. Zurückstellen über „ändern“ und Nutzungsart „Wohnen“.</p>
+    <ul style="margin:0;padding-left:1.1rem">
+      @foreach ($d['excluded'] as $u)
+        <li>{{ $u->label }}, {{ $u->property?->name }} <span class="sd-muted">· {{ $u->usageLabel() }}</span> · <a href="{{ route('units.edit', $u) }}">ändern</a></li>
+      @endforeach
+    </ul>
+  </div>
+@endif
 
 @if ($isAdmin)
   <form method="POST" action="{{ route('vacancy.rate') }}" class="sd-card" style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center">

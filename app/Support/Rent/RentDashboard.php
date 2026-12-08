@@ -39,6 +39,7 @@ class RentDashboard
         $vacant = (int) $owner(Unit::visibleTo($user), 'p.owner_id')
             ->join('properties as p', 'p.id', '=', 'units.property_id')
             ->whereNull('p.deleted_at')
+            ->where('units.usage_type', '!=', 'selbst')
             ->whereNotIn('units.id', $busy)
             ->count();
 
