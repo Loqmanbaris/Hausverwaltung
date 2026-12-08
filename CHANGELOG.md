@@ -2,6 +2,15 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Fehlerprotokoll
+1. Neue Seite Einstellungen → System → „Fehlerprotokoll“ (Adresse /fehlerprotokoll, nur Administratoren). Die Kachel zeigt die Zahl offener Fehler.
+2. Jeder Programmfehler auf der Seite und im nächtlichen Lauf wird mitgeschrieben: wann (zuerst/zuletzt), wie oft, auf welcher Seite, bei welchem Benutzer, dazu eine verständliche Beschreibung.
+3. Gleiche Fehler werden zu einem Eintrag zusammengefasst und gezählt. „Erledigt“ markieren (mit Notiz); tritt der Fehler wieder auf, ist er wieder offen.
+4. „Zum Beheben weitergeben“: alle technischen Angaben als Text mit Knopf „Text kopieren“.
+5. Statusseite: neue Prüfung „Fehler auf der Seite“. Erledigte Einträge löscht der tägliche Lauf nach 180 Tagen.
+6. Nicht mitgeschrieben: Seite nicht gefunden, abgelaufene Anmeldung, falsche Formulareingaben. Geheime Angaben in Adressen (z. B. token) werden ausgeblendet.
+Migration 2026_12_08_000001_create_error_logs_table. Selbsttest: fehlerprotokoll:selbsttest
+
 ## Handyansicht nachgebessert
 1. iPhone vergrößert beim Antippen eines Eingabefelds nicht mehr die ganze Seite (Felder auf dem Handy mit 16 px Schrift, auch in der Rechnungsmaske).
 2. Kein grauer Streifen mehr am linken Rand (Schatten des eingeklappten Menüs).

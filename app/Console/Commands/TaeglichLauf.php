@@ -48,6 +48,7 @@ class TaeglichLauf extends Command
         try {
             $lines = DailyTasks::run();
         } catch (Throwable $e) {
+            report($e); // landet auch im Fehlerprotokoll
             Audit::log('cron.failed', 'Tägliche Aufgaben fehlgeschlagen: '.$e->getMessage(), null, null, null, 'Cron');
             $this->error('FEHLER: '.$e->getMessage());
 
