@@ -42,7 +42,7 @@ tr.bo-future td{color:var(--muted)}
 
 <div class="sd-head">
   <h1>Buchhaltung {{ $year }}</h1>
-  <div class="sd-actions"><a class="sd-btn sec" href="{{ route('bank.list', ['zeitraum' => (string) $year]) }}">Umsätze {{ $year }}</a> <a class="sd-btn sec" href="{{ route('finance.index', ['jahr' => $year]) }}">Finanzierung</a>@if ($isAdmin) <a class="sd-btn" href="{{ route('invoices.create') }}">Neue Rechnung</a>@endif</div>
+  <div class="sd-actions"><a class="sd-btn sec" href="{{ route('bank.list', ['zeitraum' => (string) $year]) }}">Umsätze {{ $year }}</a> <a class="sd-btn sec" href="{{ route('accounting.soll', ['jahr' => $year]) }}">Soll-Übersicht</a> <a class="sd-btn sec" href="{{ route('finance.index', ['jahr' => $year]) }}">Finanzierung</a>@if ($isAdmin) <a class="sd-btn" href="{{ route('invoices.create') }}">Neue Rechnung</a>@endif</div>
 </div>
 
 <form class="bo-filter" method="GET" action="{{ route('accounting.overview') }}">
@@ -56,87 +56,6 @@ tr.bo-future td{color:var(--muted)}
   @endif
 </form>
 
-@php($sv = $soll['total'])
-@php($sn = $soll['now'])
-<div class="sd-card">
-  <h2 style="margin-top:0">Laut Verträgen und Darlehen {{ $year }}</h2>
-  <p class="sd-muted" style="margin:-.3rem 0 .8rem">Was laut System kommen müsste und was an die Bank geht, unabhängig von den Kontoumsätzen.</p>
-  <div class="rt-stats" style="margin:0 0 .8rem">
-    <div class="rt-stat"><strong class="rt-ok">{{ $eur0($sn['gesamt']) }}</strong><span>Miete im {{ Monatsuebersicht::MONTHS[$sn['month']] }}</span></div>
-    <div class="rt-stat"><strong class="rt-late">{{ $eur0($sn['bank']) }}</strong><span>An die Bank im {{ Monatsuebersicht::MONTHS[$sn['month']] }}</span></div>
-    <div class="rt-stat"><strong @class(['rt-late' => $sn['bleibt'] < 0])>{{ $eur0($sn['bleibt']) }}</strong><span>Bleibt im Monat</span></div>
-  </div>
-  <div class="rt-stats" style="margin:0 0 1rem">
-    <div class="rt-stat"><strong class="rt-ok">{{ $eur0($sv['gesamt']) }}</strong><span>Miete {{ $year }}</span></div>
-    <div class="rt-stat"><strong class="rt-late">{{ $eur0($sv['bank']) }}</strong><span>An die Bank {{ $year }}</span></div>
-    <div class="rt-stat"><strong @class(['rt-late' => $sv['bleibt'] < 0])>{{ $eur0($sv['bleibt']) }}</strong><span>Bleibt {{ $year }}</span></div>
-    <div class="rt-stat"><strong>{{ $sv['gesamt'] > 0 ? number_format($sv['bank'] / $sv['gesamt'] * 100, 0, ',', '.').' %' : '–' }}</strong><span>der Miete geht an die Bank</span></div>
-  </div>
-  @if ($soll['objects'] === [])
-    <p class="sd-muted" style="margin:0">Für {{ $year }} sind noch keine Mietverträge mit Miete und keine Darlehen hinterlegt.</p>
-  @else
-    <div class="sd-table-wrap"><table class="sd">
-      <thead><tr><th>Objekt</th><th class="bo-n">Miete / Monat</th><th class="bo-n">Bank / Monat</th><th class="bo-n">Bleibt / Monat</th><th class="bo-n">Miete {{ $year }}</th><th class="bo-n">Bank {{ $year }}</th><th class="bo-n">Bleibt {{ $year }}</th></tr></thead>
-      <tbody>
-        @foreach ($soll['objects'] as $o)
-          <tr>
-            <td>{{ $o['name'] }}@if ($o['units'] > 0) <span class="sd-muted">· {{ $o['units'] }} {{ $o['units'] === 1 ? 'Vertrag' : 'Verträge' }}</span>@endif</td>
-            <td class="bo-n">{{ $cell($o['month_miete']) }}</td>
-            <td class="bo-n">{{ $o['month_bank'] > 0 ? '−'.$eur($o['month_bank']) : '–' }}</td>
-            <td class="bo-n" style="font-weight:600;{{ $o['month_miete'] - $o['month_bank'] < 0 ? 'color:var(--st-late)' : '' }}">{{ $eur($o['month_miete'] - $o['month_bank']) }}</td>
-            <td class="bo-n">{{ $cell($o['gesamt']) }}</td>
-            <td class="bo-n">{{ $o['bank'] > 0 ? '−'.$eur($o['bank']) : '–' }}</td>
-            <td class="bo-n" style="font-weight:700;{{ $o['bleibt'] < 0 ? 'color:var(--st-late)' : '' }}">{{ $eur($o['bleibt']) }}</td>
-          </tr>
-        @endforeach
-        <tr class="rt-sum">
-          <td><strong>Summe</strong></td>
-          <td class="bo-n"><strong>{{ $eur($sn['gesamt']) }}</strong></td>
-          <td class="bo-n"><strong>{{ $sn['bank'] > 0 ? '−'.$eur($sn['bank']) : $eur(0) }}</strong></td>
-          <td class="bo-n"><strong>{{ $eur($sn['bleibt']) }}</strong></td>
-          <td class="bo-n"><strong>{{ $eur($sv['gesamt']) }}</strong></td>
-          <td class="bo-n"><strong>{{ $sv['bank'] > 0 ? '−'.$eur($sv['bank']) : $eur(0) }}</strong></td>
-          <td class="bo-n"><strong>{{ $eur($sv['bleibt']) }}</strong></td>
-        </tr>
-      </tbody>
-    </table></div>
-    <details style="margin-top:.8rem">
-      <summary style="cursor:pointer;font-weight:600">Alle Monate {{ $year }}, mit Vergleich zum Konto</summary>
-      <div class="sd-table-wrap" style="margin-top:.6rem"><table class="sd">
-        <thead><tr><th>Monat</th><th class="bo-n">Kaltmiete</th><th class="bo-n">NK-Vorauszahlung</th>@if ($sv['ust'] > 0)<th class="bo-n">USt</th>@endif<th class="bo-n">Miete gesamt</th><th class="bo-n">Bank (Zinsen / Tilgung)</th><th class="bo-n">Bleibt</th><th class="bo-n">Miete laut Konto</th><th class="bo-n">Bank laut Konto</th></tr></thead>
-        <tbody>
-          @foreach ($soll['months'] as $mi => $r)
-            <tr>
-              <td style="white-space:nowrap">{{ Monatsuebersicht::MONTHS[$mi] }} {{ $year }}</td>
-              <td class="bo-n">{{ $cell($r['miete']) }}</td>
-              <td class="bo-n">{{ $cell($r['nk']) }}</td>
-              @if ($sv['ust'] > 0)<td class="bo-n">{{ $cell($r['ust']) }}</td>@endif
-              <td class="bo-n" style="color:var(--st-ok);font-weight:600">{{ $cell($r['gesamt']) }}</td>
-              <td class="bo-n">{{ $r['bank'] > 0 ? '−'.$eur($r['bank']) : '–' }}@if ($r['bank'] > 0)<br><span class="sd-muted" style="font-size:.85em">{{ $eur($r['zinsen']) }} / {{ $eur($r['tilgung']) }}</span>@endif</td>
-              <td class="bo-n" style="font-weight:700;{{ $r['bleibt'] < 0 ? 'color:var(--st-late)' : '' }}">{{ $eur($r['bleibt']) }}</td>
-              <td class="bo-n sd-muted">{{ $cell($m[$mi]['in_miete']) }}</td>
-              <td class="bo-n sd-muted">{{ $m[$mi]['out_darlehen'] > 0 ? '−'.$eur($m[$mi]['out_darlehen']) : '–' }}</td>
-            </tr>
-          @endforeach
-          <tr class="rt-sum">
-            <td><strong>Summe</strong></td>
-            <td class="bo-n"><strong>{{ $eur($sv['miete']) }}</strong></td>
-            <td class="bo-n"><strong>{{ $eur($sv['nk']) }}</strong></td>
-            @if ($sv['ust'] > 0)<td class="bo-n"><strong>{{ $eur($sv['ust']) }}</strong></td>@endif
-            <td class="bo-n"><strong>{{ $eur($sv['gesamt']) }}</strong></td>
-            <td class="bo-n"><strong>{{ $sv['bank'] > 0 ? '−'.$eur($sv['bank']) : $eur(0) }}</strong><br><span class="sd-muted" style="font-size:.85em">{{ $eur($sv['zinsen']) }} / {{ $eur($sv['tilgung']) }}</span></td>
-            <td class="bo-n"><strong>{{ $eur($sv['bleibt']) }}</strong></td>
-            <td class="bo-n"><strong>{{ $eur($t['in_miete']) }}</strong></td>
-            <td class="bo-n"><strong>{{ $t['out_darlehen'] > 0 ? '−'.$eur($t['out_darlehen']) : $eur(0) }}</strong></td>
-          </tr>
-        </tbody>
-      </table></div>
-    </details>
-  @endif
-  <p class="sd-muted" style="margin:.8rem 0 0">Miete = Kaltmiete, Stellplatz, Garage, Möblierung und Nebenkosten-Vorauszahlungen laut Mietstand der Verträge (bei Ein- oder Auszug anteilig). Bank = Raten laut den hinterlegten aktiven Darlehen unter „Finanzierung“, ohne Sondertilgungen.</p>
-</div>
-
-<h2 style="margin:1.4rem 0 .6rem">Laut Konto</h2>
 <div class="rt-stats" style="margin:0 0 1rem">
   <div class="rt-stat"><strong class="rt-ok">{{ $eur0($t['in']) }}</strong><span>Einnahmen {{ $year }}</span></div>
   <div class="rt-stat"><strong class="rt-late">{{ $eur0($t['out']) }}</strong><span>Ausgaben {{ $year }}</span></div>
