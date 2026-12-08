@@ -8,6 +8,10 @@
   $eur = fn ($v) => number_format((float) $v, 0, ',', '.').' €';
   $qm = fn ($v) => number_format((float) $v, 1, ',', '.').' m²';
   $rate = number_format($d['rate'], 2, ',', '.');
+  // Farben je Nutzungsart (Wunsch Inhaber 08.12.2026: „bisschen farbig“)
+  $col = ['alle' => 'var(--brand)', 'wohnen' => '#0e8f8f', 'gewerbe' => '#7357c4', 'montage' => '#c98a12', 'selbst' => '#4f8a3c'];
+  $grp = fn (?string $usage) => str_starts_with((string) $usage, 'gewerbe') ? 'gewerbe' : ($usage ?: 'wohnen');
+  $cur = $col[$group ?? 'alle'];
   $short = ['wohnen' => 'Wohnen', 'gewerbe_option' => 'Gewerbe mit USt', 'gewerbe_ohne_option' => 'Gewerbe ohne USt', 'montage' => 'Montage-Wohnung', 'selbst' => 'Selbstnutzung'];
 @endphp
 <div class="sd-head"><h1>Wohnungsstatus</h1></div>
@@ -21,16 +25,22 @@
 
 <style>
 .ls-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.6rem;margin:0 0 1rem}
-.ls-tile{display:block;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius,10px);padding:.75rem .9rem;text-decoration:none;color:var(--ink)}
-.ls-tile:hover{border-color:var(--line-strong)}
-.ls-tile.on{border:2px solid var(--brand);padding:calc(.75rem - 1px) calc(.9rem - 1px)}
+.ls-tile{--c:var(--brand);display:block;background:color-mix(in srgb,var(--c) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--c) 25%,var(--line));border-top:4px solid var(--c);border-radius:var(--radius,10px);padding:.7rem .9rem .75rem;text-decoration:none;color:var(--ink)}
+.ls-tile:hover{background:color-mix(in srgb,var(--c) 13%,var(--surface))}
+.ls-tile.on{background:color-mix(in srgb,var(--c) 16%,var(--surface));border:2px solid var(--c);border-top-width:4px;box-shadow:0 2px 8px color-mix(in srgb,var(--c) 25%,transparent)}
+.ls-tile strong{color:var(--c)}
+.ls-dot{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.4rem;vertical-align:middle}
+.ls-stats{border-top:4px solid var(--c)}
+.ls-stats .rt-stat strong{color:var(--c)}
+.ls-stats .rt-stat strong.ls-loss{color:#c03030}
+table.ls-table tbody tr td:first-child{border-left:4px solid var(--c)}
 .ls-tile b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .ls-tile strong{display:block;font-size:1.4rem;line-height:1.2;margin-top:.15rem;font-variant-numeric:tabular-nums}
 .ls-tile span{font-size:.9rem;color:var(--muted)}
 </style>
 <div class="ls-tiles">
   @foreach ($tiles as $k => [$label, $n, $loss, $counts])
-    <a href="{{ route('vacancy.index', array_filter(['eigentuemer' => $ownerId, 'nutzung' => $k === 'alle' ? null : $k])) }}" @class(['ls-tile', 'on' => ($group ?? 'alle') === $k])>
+    <a href="{{ route('vacancy.index', array_filter(['eigentuemer' => $ownerId, 'nutzung' => $k === 'alle' ? null : $k])) }}" @class(['ls-tile', 'on' => ($group ?? 'alle') === $k]) style="--c:{{ $col[$k] }}">
       <b>{{ $label }}</b>
       <strong>{{ $n }}</strong>
       <span>{{ $counts ? 'leer · '.$eur($loss).' / Monat' : 'zählt nicht als Leerstand' }}</span>
@@ -43,11 +53,11 @@
 @endif
 
 @if (empty($nv))
-<div class="rt-stats">
+<div class="rt-stats ls-stats" style="--c:{{ $cur }}">
   <div class="rt-stat"><strong>{{ $d['vacant'] }} von {{ $d['units'] }}</strong><span>Einheiten leer</span></div>
   <div class="rt-stat"><strong>{{ $qm($d['vacant_area']) }}</strong><span>leere Fläche</span></div>
-  <div class="rt-stat"><strong @class(['rt-late' => $d['monthly'] > 0, 'rt-ok' => $d['monthly'] <= 0])>{{ $eur($d['monthly']) }}</strong><span>fehlen pro Monat</span></div>
-  <div class="rt-stat"><strong>{{ $eur($d['yearly']) }}</strong><span>fehlen pro Jahr</span></div>
+  <div class="rt-stat"><strong @class(['ls-loss' => $d['monthly'] > 0])>{{ $eur($d['monthly']) }}</strong><span>fehlen pro Monat</span></div>
+  <div class="rt-stat"><strong @class(['ls-loss' => $d['yearly'] > 0])>{{ $eur($d['yearly']) }}</strong><span>fehlen pro Jahr</span></div>
   <div class="rt-stat"><strong>{{ $eur($d['accrued']) }}</strong><span>bisher entgangen</span></div>
 </div>
 @endif
@@ -61,14 +71,14 @@
     @csrf @method('PUT')
     @if ($ownerId)<input type="hidden" name="eigentuemer" value="{{ $ownerId }}">@endif
     @if ($group)<input type="hidden" name="nutzung_filter" value="{{ $group }}">@endif
-    <div class="sd-table-wrap"><table class="sd rt-stack">
+    <div class="sd-table-wrap"><table class="sd rt-stack ls-table">
       <thead><tr><th>Einheit</th><th>Nutzung</th><th class="rt-num">Fläche</th><th class="rt-num">Preis pro m²</th><th>Leer seit</th><th class="rt-num">Fehlt pro Monat</th><th class="rt-num">Bisher entgangen</th></tr></thead>
       <tbody>
         @foreach ($d['rows'] as $r)
           @php($u = $r['unit'])
-          <tr>
+          <tr style="--c:{{ $col[$grp($u->usage_type)] ?? $col['wohnen'] }}">
             <td data-label="Einheit"><a href="{{ route('properties.show', $u->property_id) }}">{{ $u->label }}</a><br><span class="sd-muted">{{ $u->property?->name }}</span></td>
-            <td data-label="Nutzung"><select name="nutzung[{{ $u->id }}]" aria-label="Nutzungsart für {{ $u->label }}" style="padding:.25rem;border:1px solid var(--line-strong);border-radius:.4rem;font:inherit;font-size:.9rem;min-width:9.5rem">@foreach ($short as $k => $t)<option value="{{ $k }}" @selected(old('nutzung.'.$u->id, $u->usage_type) === $k)>{{ $t }}</option>@endforeach</select></td>
+            <td data-label="Nutzung"><select name="nutzung[{{ $u->id }}]" aria-label="Nutzungsart für {{ $u->label }}" style="padding:.25rem .25rem .25rem .45rem;border:1px solid var(--line-strong);border-left:5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,var(--surface));border-radius:.4rem;font:inherit;font-size:.9rem;min-width:9.5rem">@foreach ($short as $k => $t)<option value="{{ $k }}" @selected(old('nutzung.'.$u->id, $u->usage_type) === $k)>{{ $t }}</option>@endforeach</select></td>
             <td data-label="Fläche" class="rt-num">@if ($r['area'] !== null){{ $qm($r['area']) }}@else<a class="rt-part" href="{{ route('units.edit', $u) }}">Fläche fehlt</a>@endif</td>
             <td data-label="Preis pro m²" class="rt-num"><input name="preis[{{ $u->id }}]" inputmode="decimal" aria-label="Preis pro m² für {{ $u->label }}" value="{{ old('preis.'.$u->id, $u->rent_per_sqm !== null ? number_format((float) $u->rent_per_sqm, 2, ',', '') : '') }}" placeholder="{{ $rate }}" style="width:5.5rem;padding:.3rem;border:1px solid var(--line-strong);border-radius:.4rem;font:inherit;text-align:right"> €</td>
             <td data-label="Leer seit">
@@ -101,7 +111,7 @@
     <p class="sd-muted" style="margin-top:0">Montage-Wohnungen (tageweise vermietet) und selbst genutzte Wohnungen. Zurückstellen über „ändern“ und Nutzungsart „Wohnen“.</p>
     <ul style="margin:0;padding-left:1.1rem">
       @foreach ($d['excluded'] as $u)
-        <li>{{ $u->label }}, {{ $u->property?->name }} <span class="sd-muted">· {{ $u->usageLabel() }}</span> · <a href="{{ route('units.edit', $u) }}">ändern</a></li>
+        <li style="list-style:none;margin-left:-1.1rem"><span class="ls-dot" style="background:{{ $col[$grp($u->usage_type)] ?? $col['selbst'] }}"></span>{{ $u->label }}, {{ $u->property?->name }} <span class="sd-muted">· {{ $u->usageLabel() }}</span> · <a href="{{ route('units.edit', $u) }}">ändern</a></li>
       @endforeach
     </ul>
   </div>
