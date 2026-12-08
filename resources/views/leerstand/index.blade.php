@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Leerstand und Mietverlust')
+@section('title', 'Wohnungsstatus')
 @section('content')
 @include('partials.sd-styles')
 @include('partials.rent-styles')
@@ -10,8 +10,8 @@
   $rate = number_format($d['rate'], 2, ',', '.');
   $short = ['wohnen' => 'Wohnen', 'gewerbe_option' => 'Gewerbe mit USt', 'gewerbe_ohne_option' => 'Gewerbe ohne USt', 'montage' => 'Montage-Wohnung', 'selbst' => 'Selbstnutzung'];
 @endphp
-<div class="sd-head"><h1>Leerstand und Mietverlust</h1></div>
-<p class="sd-muted">Alle Einheiten, die heute keinen laufenden Mietvertrag haben. Die entgangene Kaltmiete ist Fläche × Preis pro m² und Monat. Den Preis kannst du je Wohnung eintragen; leer gilt der allgemeine Satz von {{ $rate }} €. „Bisher entgangen“ zählt ab dem Tag nach dem Auszug des letzten Mieters.</p>
+<div class="sd-head"><h1>Wohnungsstatus</h1></div>
+<p class="sd-muted"><strong>Leerstand und Mietverlust:</strong> alle Einheiten, die heute keinen laufenden Mietvertrag haben. Die entgangene Kaltmiete ist Fläche × Preis pro m² und Monat. Den Preis kannst du je Wohnung eintragen; leer gilt der allgemeine Satz von {{ $rate }} €. „Bisher entgangen“ zählt ab dem Tag nach dem Auszug des letzten Mieters.</p>
 
 @if ($owners->count() > 1)
   <form method="GET" class="sd-card" style="padding:.6rem .8rem">

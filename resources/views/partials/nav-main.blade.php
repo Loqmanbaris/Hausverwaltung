@@ -34,7 +34,7 @@
       ],
       'Vermietung' => [
           ['Interessenten', 'applicants.index', ['applicants.*'], 0, false],
-          ['Leerstand', 'vacancy.index', ['vacancy.*'], 0, false],
+          ['Wohnungsstatus', 'vacancy.index', ['vacancy.*'], 0, false],
           ['Mieterhöhungen', 'rent_increase.index', ['rent_increase.*'], 0, false],
           ['Kautionen', 'deposit.index', ['deposit.*'], 0, false],
           ['Schreiben an Mieter', 'bescheinigung.choose', ['bescheinigung.*'], 0, false],
