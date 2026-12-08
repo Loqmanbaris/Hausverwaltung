@@ -233,6 +233,9 @@ class Kontoabruf
         } catch (Throwable) {
         }
         $text = $new === 0 ? 'Keine neuen Umsätze.' : $new.' neue Umsätze abgerufen.';
+        if ($new > 0 && ($auto = \App\Support\Rechnung\AutoZuordnung::message(\App\Support\Rechnung\AutoZuordnung::$last ?? ['count' => 0])) !== '') {
+            $text .= ' '.$auto;
+        }
         $c->forceFill([
             'state' => base64_encode($f->persist()),
             'pending' => null,

@@ -21,7 +21,7 @@
     @endif
     @if ($tx->relationLoaded('invoicePayments'))
       @foreach ($tx->invoicePayments as $ip)
-        <div class="sd-muted">Rechnung: {{ Money::format($ip->amount) }} an <a href="{{ route('invoices.show', $ip->invoice_id) }}">{{ $ip->invoice?->number }} – {{ ((array) $ip->invoice?->buyer)['name'] ?? '' }}</a></div>
+        <div class="sd-muted">Rechnung: {{ Money::format($ip->amount) }} an <a href="{{ route('invoices.show', $ip->invoice_id) }}">{{ $ip->invoice?->number }} – {{ ((array) $ip->invoice?->buyer)['name'] ?? '' }}</a>{{ $ip->source === 'auto' ? ' · automatisch' : '' }}</div>
       @endforeach
     @endif
     @if ($tx->status === 'ignoriert')<div class="sd-muted">keine Miete{{ $tx->status_note ? ': '.$tx->status_note : '' }}</div>@endif

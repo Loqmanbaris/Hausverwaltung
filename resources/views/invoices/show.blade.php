@@ -87,7 +87,7 @@
           @foreach ($inv->payments as $p)
             <tr>
               <td>{{ $p->paid_on->format('d.m.Y') }}</td>
-              <td>@if ($p->transaction)<a href="{{ route('bank.edit', $p->bank_transaction_id) }}">Kontoumsatz: {{ $p->transaction->counterparty_name ?: '–' }}</a>@else {{ $p->sourceLabel() }}@endif @if ($p->note && ! $p->transaction)<span class="sd-muted"> · {{ $p->note }}</span>@endif</td>
+              <td>@if ($p->transaction)<a href="{{ route('bank.edit', $p->bank_transaction_id) }}">Kontoumsatz: {{ $p->transaction->counterparty_name ?: '–' }}</a> @if ($p->source === 'auto')<span class="sd-muted" title="Rechnungsnummer und Betrag haben gepasst. Falsch? Einfach entfernen, dann wird dieser Umsatz nicht noch einmal automatisch zugeordnet."> · automatisch zugeordnet</span> @endif @else {{ $p->sourceLabel() }}@endif @if ($p->note && ! $p->transaction)<span class="sd-muted"> · {{ $p->note }}</span>@endif</td>
               <td style="text-align:right">{{ number_format((float) $p->amount, 2, ',', '.') }} €</td>
               <td style="text-align:right"><form method="POST" action="{{ route('invoices.payments.destroy', [$inv, $p]) }}" style="display:inline" onsubmit="return confirm('Zahlung entfernen?{{ $p->bank_transaction_id ? ' Der Betrag ist danach beim Kontoumsatz wieder offen.' : '' }}')">@csrf @method('DELETE')<button class="sd-btn sec small" type="submit">Entfernen</button></form></td>
             </tr>

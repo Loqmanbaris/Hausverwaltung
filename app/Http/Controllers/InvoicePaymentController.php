@@ -45,6 +45,15 @@ class InvoicePaymentController extends Controller
         return $this->back($request, $tx)->with('status', $msg);
     }
 
+    /** Alle offenen Gutschriften mit eindeutigem Treffer (Rechnungsnummer und Betrag) jetzt zuordnen. */
+    public function auto(Request $request)
+    {
+        $r = \App\Support\Rechnung\AutoZuordnung::run();
+        $msg = $r['count'] > 0 ? \App\Support\Rechnung\AutoZuordnung::message($r).' Zusammen '.Money::format($r['sum']).'.' : 'Keine Zahlung passt eindeutig zu einer offenen Rechnung.';
+
+        return (\App\Support\Bank\Ruecksprung::redirect($request) ?? redirect()->route('bank.transactions'))->with('status', $msg);
+    }
+
     public function store(Request $request, Invoice $invoice)
     {
         $data = $request->validate([

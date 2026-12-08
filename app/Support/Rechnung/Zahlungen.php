@@ -61,11 +61,12 @@ class Zahlungen
      * Gutschrift auf dem Konto einer oder mehreren Rechnungen zuordnen.
      *
      * @param  array<int|string, mixed>  $alloc  Rechnungs-ID => Betrag (deutsche Schreibweise erlaubt)
+     * @param  string  $source  bank = von Hand zugeordnet, auto = automatisch (eindeutiger Treffer, siehe AutoZuordnung)
      * @return array{count: int, sum: float, numbers: string[]}
      *
      * @throws BankImportException
      */
-    public static function assignFromBank(BankTransaction $tx, array $alloc, User $user): array
+    public static function assignFromBank(BankTransaction $tx, array $alloc, ?User $user, string $source = 'bank'): array
     {
         if ((float) $tx->amount <= 0) {
             throw new BankImportException('Nur Gutschriften (Eingänge) können Rechnungen zugeordnet werden.');
@@ -98,15 +99,17 @@ class Zahlungen
             throw new BankImportException('Die Summe ('.Money::format($sum).') ist höher als der offene Betrag des Umsatzes ('.Money::format($remaining).').');
         }
 
-        DB::transaction(function () use ($tx, $rows, $user) {
+        $auto = $source === 'auto';
+        DB::transaction(function () use ($tx, $rows, $user, $auto) {
             foreach ($rows as $r) {
                 $p = InvoicePayment::create([
                     'invoice_id' => $r['invoice']->id, 'bank_transaction_id' => $tx->id, 'paid_on' => $tx->booking_date->format('Y-m-d'),
-                    'amount' => $r['amount'], 'source' => 'bank',
-                    'note' => $tx->counterparty_name ? mb_substr('Kontoauszug: '.$tx->counterparty_name, 0, 190) : 'Kontoauszug', 'created_by' => $user->id,
+                    'amount' => $r['amount'], 'source' => $auto ? 'auto' : 'bank',
+                    'note' => $tx->counterparty_name ? mb_substr('Kontoauszug: '.$tx->counterparty_name, 0, 190) : 'Kontoauszug', 'created_by' => $user?->id,
                 ]);
                 self::sync($r['invoice']);
-                Audit::log('invoice.payment', $p, 'Zahlung zur Rechnung '.$r['invoice']->number.': '.Money::format($r['amount']).' aus Kontoumsatz vom '.$tx->booking_date->format('d.m.Y'), null, null, null, $user);
+                Audit::log('invoice.payment', $p, 'Zahlung zur Rechnung '.$r['invoice']->number.': '.Money::format($r['amount']).' aus Kontoumsatz vom '.$tx->booking_date->format('d.m.Y')
+                    .($auto ? ' (automatisch: Rechnungsnummer und Betrag passen)' : ''), null, null, $auto ? 'Automatisch' : null, $user);
             }
             $tx->unsetRelation('invoicePayments');
             BankService::refreshStatus($tx->refresh());
@@ -147,6 +150,9 @@ class Zahlungen
         DB::transaction(function () use ($inv, $p, $user) {
             Audit::log('invoice.payment_removed', $p, 'Zahlung zur Rechnung '.$inv->number.' entfernt: '.Money::format($p->amount).' vom '.$p->paid_on->format('d.m.Y'), null, null, null, $user);
             $txId = $p->bank_transaction_id;
+            if ($p->source === 'auto' && $txId) {
+                self::stopAuto((int) $txId);
+            }
             $p->delete();
             self::sync($inv);
             if ($txId && ($tx = BankTransaction::query()->find($txId))) {
@@ -162,11 +168,22 @@ class Zahlungen
             return;
         }
         foreach (InvoicePayment::query()->where('bank_transaction_id', $tx->id)->get() as $p) {
+            if ($p->source === 'auto') {
+                self::stopAuto((int) $tx->id);
+            }
             $inv = Invoice::query()->find($p->invoice_id);
             $p->delete();
             if ($inv) {
                 self::sync($inv);
             }
+        }
+    }
+
+    /** Eine automatische Zuordnung wurde zurückgenommen: diesen Umsatz nicht noch einmal automatisch zuordnen. */
+    private static function stopAuto(int $txId): void
+    {
+        if (Schema::hasColumn('bank_transactions', 'invoice_auto_off')) {
+            DB::table('bank_transactions')->where('id', $txId)->update(['invoice_auto_off' => true]);
         }
     }
 

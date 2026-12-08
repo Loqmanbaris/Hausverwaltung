@@ -17,7 +17,7 @@
       $out = [];
       foreach ($t->payments as $p) { $out[] = $p->incomeLabel().' '.($p->lease?->unit?->label ?? ''); }
       if ($t->relationLoaded('items')) { foreach ($t->items as $it) { $out[] = $it->kindLabel(); } }
-      if ($t->relationLoaded('invoicePayments')) { foreach ($t->invoicePayments as $ip) { $out[] = 'Rechnung '.$ip->invoice?->number; } }
+      if ($t->relationLoaded('invoicePayments')) { foreach ($t->invoicePayments as $ip) { $out[] = 'Rechnung '.$ip->invoice?->number.($ip->source === 'auto' ? ' (automatisch)' : ''); } }
       if (($n = (int) ($receiptCount[$t->id] ?? 0)) > 0) { $out[] = $n === 1 ? 'Beleg' : $n.' Belege'; }
       if ($out === [] && $t->status_note) { $out[] = $t->status_note; }
       return implode(', ', array_unique(array_map('trim', $out)));
@@ -105,6 +105,8 @@
     .(\Illuminate\Support\Facades\Route::has('bank.abruf') && auth()->user()?->isAdmin() ? ' <a class="sd-btn" href="'.e(route('bank.abruf')).'">Aktualisieren</a>' : '');
 @endphp
 @include('partials.bank-tabs')
+
+@include('bank.auto-invoices')
 
 <nav class="ul-modes" aria-label="Ansicht">
   <a href="{{ $listUrl(['ansicht' => 'vorschlaege', 'umsatz' => null]) }}" @class(['on' => $mode === 'vorschlaege'])>

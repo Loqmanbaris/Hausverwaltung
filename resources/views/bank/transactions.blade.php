@@ -31,6 +31,8 @@
   @endforeach
 </nav>
 
+@include('bank.auto-invoices')
+
 @if ($state === 'offen' && $sureCount > 0)
   <form method="POST" action="{{ route('bank.accept') }}" class="sd-card" style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center">
     @csrf
