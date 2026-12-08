@@ -13,13 +13,14 @@ class Unit extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'property_id', 'label', 'floor', 'usage_type', 'area_sqm', 'rooms', 'equipment', 'notes',
+        'property_id', 'label', 'floor', 'usage_type', 'area_sqm', 'rent_per_sqm', 'rooms', 'equipment', 'notes',
     ];
 
     protected function casts(): array
     {
         return [
             'area_sqm' => 'decimal:2',
+            'rent_per_sqm' => 'decimal:2',
             'rooms' => 'decimal:1',
         ];
     }

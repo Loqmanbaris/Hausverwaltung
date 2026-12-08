@@ -18,6 +18,7 @@
       @include('partials.sd-field', ['name' => 'floor', 'label' => 'Etage', 'value' => $unit->floor, 'hint' => 'z. B. EG, 1. OG'])
       @include('partials.sd-select', ['name' => 'usage_type', 'label' => 'Nutzungsart', 'options' => \App\Support\Stammdaten::USAGE, 'value' => $unit->usage_type, 'required' => true, 'noBlank' => true])
       @include('partials.sd-field', ['name' => 'area_sqm', 'label' => 'Fläche in m²', 'value' => $unit->area_sqm !== null ? str_replace('.', ',', (string) $unit->area_sqm) : '', 'inputmode' => 'decimal', 'hint' => 'z. B. 55,5'])
+      @include('partials.sd-field', ['name' => 'rent_per_sqm', 'label' => 'Kaltmiete pro m² (€)', 'value' => $unit->rent_per_sqm !== null ? str_replace('.', ',', (string) $unit->rent_per_sqm) : '', 'inputmode' => 'decimal', 'hint' => 'für Leerstand und Mietverlust; leer = allgemeiner Satz ('.number_format(\App\Support\Rent\Leerstand::rate(), 2, ',', '.').' €)'])
       @include('partials.sd-field', ['name' => 'rooms', 'label' => 'Zimmer', 'value' => $unit->rooms !== null ? str_replace('.', ',', rtrim(rtrim((string) $unit->rooms, '0'), '.')) : '', 'inputmode' => 'decimal', 'hint' => 'z. B. 2,5'])
     </div>
     @include('partials.sd-textarea', ['name' => 'equipment', 'label' => 'Ausstattung', 'value' => $unit->equipment])

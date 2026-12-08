@@ -62,11 +62,15 @@ class Leerstand
             $area = $u->area_sqm !== null ? (float) $u->area_sqm : null;
             $since = isset($lastEnd[$u->id]) ? (new DateTimeImmutable($lastEnd[$u->id]))->modify('+1 day') : null;
             $next = isset($nextStart[$u->id]) ? new DateTimeImmutable($nextStart[$u->id]) : null;
-            $monthly = $area !== null ? round($area * $rate, 2) : null;
+            $own = $u->rent_per_sqm !== null ? (float) $u->rent_per_sqm : null;
+            $unitRate = $own ?? $rate;
+            $monthly = $area !== null ? round($area * $unitRate, 2) : null;
             $months = $since ? max(0, (int) $since->diff($now)->days) / self::DAYS_PER_MONTH : null;
             $rows[] = [
                 'unit' => $u,
                 'area' => $area,
+                'rate' => $unitRate,
+                'own_rate' => $own !== null,
                 'since' => $since,
                 'next' => $next,
                 'months' => $months !== null ? round($months, 1) : null,
@@ -92,6 +96,12 @@ class Leerstand
             'missing_area' => count(array_filter($rows, fn ($r) => $r['area'] === null)),
             'montage' => $montage,
         ];
+    }
+
+    /** Satz pro m² für eine Einheit: eigener Preis, sonst allgemeiner Satz. */
+    public static function rateFor(Unit $unit, ?float $default = null): float
+    {
+        return $unit->rent_per_sqm !== null ? (float) $unit->rent_per_sqm : ($default ?? self::rate());
     }
 
     /** Für die Übersicht: entgangene Kaltmiete pro Monat, null bei Fehler. */

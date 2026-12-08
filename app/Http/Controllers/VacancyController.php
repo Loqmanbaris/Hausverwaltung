@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ScopesOwners;
+use App\Models\Unit;
 use App\Support\Audit;
 use App\Support\Rent\Leerstand;
 use App\Support\Settings;
@@ -26,6 +27,36 @@ class VacancyController extends Controller
             'ownerId' => $ownerId,
             'isAdmin' => $this->me()->isAdmin(),
         ]);
+    }
+
+    /** Preis pro m² je Wohnung speichern (leer = allgemeiner Satz). */
+    public function prices(Request $request)
+    {
+        $input = (array) $request->input('preis', []);
+        $clean = [];
+        foreach ($input as $id => $v) {
+            $v = trim((string) $v);
+            $clean[(int) $id] = $v === '' ? null : str_replace(',', '.', $v);
+        }
+        $request->merge(['preis' => $clean]);
+        $request->validate(['preis' => ['array'], 'preis.*' => ['nullable', 'numeric', 'min:0', 'max:999.99']], [], ['preis.*' => 'Preis pro m²']);
+
+        $units = Unit::visibleTo($this->me())->whereIn('units.id', array_keys($clean))->with('property')->get();
+        $changed = 0;
+        foreach ($units as $u) {
+            $new = $clean[$u->id] === null ? null : round((float) $clean[$u->id], 2);
+            $old = $u->rent_per_sqm !== null ? (float) $u->rent_per_sqm : null;
+            if ($new === $old) {
+                continue;
+            }
+            $u->rent_per_sqm = $new;
+            $u->save();
+            $changed++;
+            Audit::log('unit.updated', $u, 'Preis pro m² geändert: '.$u->label.' in '.$u->property?->name, ['rent_per_sqm' => $old], ['rent_per_sqm' => $new]);
+        }
+
+        return redirect()->route('vacancy.index', array_filter(['eigentuemer' => $request->input('eigentuemer')]))
+            ->with('status', $changed === 0 ? 'Keine Änderung.' : ($changed === 1 ? '1 Preis gespeichert.' : $changed.' Preise gespeichert.'));
     }
 
     /** Satz pro m² ändern (nur Administrator). */

@@ -29,7 +29,9 @@ class LeerstandSelbsttest extends Command
         $sum = $data ? round(array_sum(array_map(fn ($r) => (float) $r['monthly'], $data['rows'])), 2) : 0.0;
         $checks = [
             'Ansicht vorhanden' => view()->exists('leerstand.index'),
-            'Routen vorhanden' => Route::has('vacancy.index') && Route::has('vacancy.rate'),
+            'Routen vorhanden' => Route::has('vacancy.index') && Route::has('vacancy.rate') && Route::has('vacancy.prices'),
+            'Spalte Preis pro m²' => \Illuminate\Support\Facades\Schema::hasColumn('units', 'rent_per_sqm'),
+            'Eigener Preis vor allgemeinem Satz' => Leerstand::rateFor(new \App\Models\Unit(['rent_per_sqm' => 11.5]), 9.0) === 11.5 && Leerstand::rateFor(new \App\Models\Unit(), 9.0) === 9.0,
             'Satz pro m² lesbar' => Leerstand::rate() >= 0,
             'Leerstand berechnen' => $user === null || ($data !== null && is_array($data['rows'])),
             'Summe stimmt' => $data === null || abs($sum - $data['monthly']) < 0.01 && abs($data['yearly'] - $data['monthly'] * 12) < 0.05,
