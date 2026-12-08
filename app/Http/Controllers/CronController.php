@@ -31,6 +31,7 @@ class CronController extends Controller
         try {
             $lines = DailyTasks::run();
         } catch (Throwable $e) {
+            report($e); // landet auch im Fehlerprotokoll
             Audit::log('cron.failed', 'Tägliche Aufgaben fehlgeschlagen: '.$e->getMessage(), null, null, null, 'Cron');
 
             return response('FEHLER: '.$e->getMessage(), 500, ['Content-Type' => 'text/plain; charset=utf-8']);

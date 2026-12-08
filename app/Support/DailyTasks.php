@@ -133,6 +133,12 @@ class DailyTasks
             }
         }
 
+        // Fehlerprotokoll: erledigte Einträge nach 180 Tagen löschen (Wunsch Inhaber 08.12.2026)
+        $n = \App\Support\Fehlerprotokoll::aufraeumen();
+        if ($n > 0) {
+            $lines[] = 'Fehlerprotokoll: '.$n.' alte erledigte Einträge gelöscht';
+        }
+
         return $lines;
     }
 }

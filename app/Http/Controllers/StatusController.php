@@ -35,6 +35,7 @@ class StatusController extends Controller
             $this->backupCheck(),
             $this->backupDownloadCheck(),
             $this->cronCheck(),
+            $this->errorsCheck(),
             [
                 'label' => 'Sicherheitsupdates',
                 'state' => 'warn',
@@ -90,6 +91,25 @@ class StatusController extends Controller
             'state' => $old ? 'off' : 'ok',
             'value' => 'Zuletzt '.$at->timezone('Europe/Berlin')->format('d.m.Y H:i'),
             'hint' => $old ? 'Seit mehr als 36 Stunden nicht gelaufen. Läuft der Server-Cronjob für auto-deploy.sh noch?' : '',
+        ];
+    }
+
+    /** Fehlerprotokoll: offene Fehler der letzten 7 Tage (08.12.2026). */
+    private function errorsCheck(): array
+    {
+        $open = \App\Support\Fehlerprotokoll::offeneAnzahl();
+        try {
+            $week = \Illuminate\Support\Facades\Schema::hasTable('error_logs')
+                ? DB::table('error_logs')->where('status', 'offen')->where('last_seen_at', '>=', now()->subDays(7))->count() : 0;
+        } catch (\Throwable) {
+            $week = 0;
+        }
+
+        return [
+            'label' => 'Fehler auf der Seite',
+            'state' => $open === 0 ? 'ok' : ($week > 0 ? 'off' : 'warn'),
+            'value' => $open === 0 ? 'Keine offenen Fehler' : $open.' offen, davon '.$week.' in den letzten 7 Tagen',
+            'hint' => $open === 0 ? '' : 'Unter Einstellungen → System → Fehlerprotokoll ansehen.',
         ];
     }
 

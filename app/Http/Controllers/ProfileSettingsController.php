@@ -90,6 +90,8 @@ class ProfileSettingsController extends Controller
                 ['Updates', 'Programmstand', '⬆️', $link('updates.index', true)],
                 ['Status', 'Server, Cronjob, Speicher', '🩺', $link('status', true)],
                 ['Protokoll', 'Wer hat wann was geändert', '📜', $link('audit.index', true)],
+                ['Fehlerprotokoll', 'Aufgetretene Fehler ansehen und weitergeben', '🐞', $link('errors.index', true),
+                    $admin ? $count(fn () => \App\Support\Fehlerprotokoll::offeneAnzahl()) : 0],
             ]],
         ];
 

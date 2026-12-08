@@ -15,6 +15,12 @@ return Application::configure(basePath: dirname(__DIR__))
         //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Fehlerprotokoll (08.12.2026): jeder gemeldete Fehler wird zusätzlich in der Datenbank mitgeschrieben
+        // und ist unter Einstellungen → System → Fehlerprotokoll zu sehen. Seite nicht gefunden, abgelaufene
+        // Sitzungen, falsche Eingaben usw. meldet Laravel nicht, die stehen also nicht darin.
+        $exceptions->report(function (\Throwable $e): void {
+            \App\Support\Fehlerprotokoll::erfassen($e);
+        });
         // Zu große Uploads (zum Beispiel viele Fotos auf einmal) freundlich abfangen.
         $exceptions->render(function (\Illuminate\Http\Exceptions\PostTooLargeException $e, Request $request) {
             if ($request->expectsJson()) {
