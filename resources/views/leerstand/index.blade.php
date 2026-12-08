@@ -36,7 +36,7 @@
         @foreach ($d['rows'] as $r)
           @php($u = $r['unit'])
           <tr>
-            <td data-label="Einheit"><a href="{{ route('properties.show', $u->property_id) }}">{{ $u->label }}</a>@if ($u->usage_type !== 'wohnen')<br><span class="sd-muted">{{ $u->usageLabel() }}</span>@endif</td>
+            <td data-label="Einheit"><a href="{{ route('properties.show', $u->property_id) }}">{{ $u->label }}</a><br><span class="sd-muted">{{ $u->usageLabel() }} · <a href="{{ route('units.edit', $u) }}" title="z. B. als Montage-Wohnung kennzeichnen">Nutzung ändern</a></span></td>
             <td data-label="Objekt">{{ $u->property?->name }}</td>
             <td data-label="Fläche" class="rt-num">@if ($r['area'] !== null){{ $qm($r['area']) }}@else<a class="rt-part" href="{{ route('units.edit', $u) }}">Fläche fehlt</a>@endif</td>
             <td data-label="Leer seit">
@@ -56,6 +56,7 @@
   @if ($d['montage'] > 0)
     <p class="sd-muted" style="margin:.6rem 0 0">Montage-Wohnungen ({{ $d['montage'] }}) sind nicht mitgezählt, sie werden tageweise vermietet.</p>
   @endif
+  <p class="sd-muted" style="margin:.6rem 0 0">Eine Wohnung als Montage-Wohnung führen: in der Zeile auf „Nutzung ändern“ tippen, bei „Nutzungsart“ <strong>Montage-Wohnung (Beherbergung)</strong> wählen und speichern. Sie zählt dann nicht mehr als Leerstand.</p>
 </div>
 
 @if ($isAdmin)
