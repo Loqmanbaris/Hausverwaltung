@@ -38,6 +38,8 @@
 .ul-zr summary::-webkit-details-marker{display:none}
 .ul-zr summary svg{width:1.1rem;height:1.1rem;color:var(--muted)}
 .ul-zr-pop{position:absolute;z-index:30;top:calc(100% + .3rem);left:0;width:min(20rem,90vw);background:var(--surface);border:1px solid var(--line);border-radius:.5rem;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:.7rem;color:var(--ink);font-size:.9rem}
+/* Handy: Auswahlfenster am rechten Rand ausrichten, sonst ragt es aus dem Bild (08.12.2026) */
+@@media (max-width:560px){.ul-zr-pop{left:auto;right:0}}
 .ul-zr-top{display:flex;justify-content:space-between;align-items:center;margin:0 0 .4rem}
 .ul-zr-top button{border:0;background:none;font-size:1.3rem;cursor:pointer;padding:0 .5rem;color:var(--ink)}
 .ul-zr-top button:disabled{opacity:.3;cursor:default}

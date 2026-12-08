@@ -2,6 +2,13 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Handyansicht nachgebessert
+1. iPhone vergrößert beim Antippen eines Eingabefelds nicht mehr die ganze Seite (Felder auf dem Handy mit 16 px Schrift, auch in der Rechnungsmaske).
+2. Kein grauer Streifen mehr am linken Rand (Schatten des eingeklappten Menüs).
+3. Kleine Tabellen (bis 4 Spalten) passen ganz aufs Handy, große lassen sich wie bisher seitlich schieben; Beträge brechen nicht um.
+4. Umsätze: Auswahlfenster „Zeitraum“ ragt nicht mehr rechts aus dem Bild und wird unten nicht mehr abgeschnitten.
+5. Öffentliche Webseite: Der Name im Kopf schob den Knopf „Menü“ aus dem Bild; jetzt passt der Kopf auf das Handy.
+
 ## Angebote, wiederkehrende Rechnungen, Artikelliste (wie bei LexOffice)
 1. Angebote (Menü Buchhaltung → Angebote): schreiben wie eine Rechnung, „Fertigstellen“ vergibt AN001 …, gültig bis (Standard 30 Tage), PDF und Druckansicht mit „Ang.-Nr.“ und „Dieses Angebot gilt bis …“, per E-Mail senden.
 2. Stand je Angebot: Offen, Versendet, Angenommen, Abgelehnt, In Rechnung gestellt; abgelaufene Angebote rot. „In Rechnung umwandeln“ legt einen Rechnungsentwurf mit denselben Positionen an („Gemäß unserem Angebot …“).

@@ -112,4 +112,22 @@ html[data-theme=dark] .ml{--ol-blue:color-mix(in srgb,var(--brand) 70%,#fff);--o
   table.rt-stack tr.rt-row-part{border-left-color:var(--st-part)}
   table.rt-stack tr.rt-row-soon{border-left-color:var(--st-soon)}
 }
+
+/* Handyansicht (08.12.2026) */
+/* Seite mindestens bildschirmhoch: aufklappende Auswahlfenster (z. B. Zeitraum) werden auf kurzen Seiten sonst unten abgeschnitten */
+.mainwrap>main{min-height:calc(100vh - 60px)}
+@@media (max-width:960px){
+  /* Schatten des eingeklappten Menüs nicht als grauer Streifen links zeigen */
+  .sb{box-shadow:none}
+  body.nav-open .sb{box-shadow:0 10px 40px rgba(0,0,0,.35)}
+  /* Eingabefelder mit 16 px Schrift: sonst vergrößert das iPhone beim Antippen die ganze Seite */
+  html body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),html body .mainwrap select,html body .mainwrap textarea{font-size:16px!important}
+}
+@@media (max-width:700px){
+  .container{padding-top:1.1rem}
+  h1{font-size:1.4rem}
+  /* Kleine Tabellen (bis 4 Spalten) passen aufs Handy; größere bleiben breit und lassen sich seitlich schieben */
+  table:not(:has(tr>:nth-child(5))){min-width:0}
+  table td.rt-num,table th.rt-num,table td.num,table th.num{white-space:nowrap}
+}
 </style>
