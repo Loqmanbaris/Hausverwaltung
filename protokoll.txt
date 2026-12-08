@@ -1,25 +1,28 @@
-Ergebnis: OK (08.12.2026 12:32)
+Ergebnis: OK (08.12.2026 12:42)
 Server:  /var/www/hausverwaltung
 Zweig:   main
-Ziel:    6d3300a Merge pull request #36 from Loqmanbaris/claude/project-thread-f68qci
+Ziel:    9e21d64 Merge pull request #37 from Loqmanbaris/claude/project-thread-d5mp7f
 
-=================== 08.12.2026 12:32:03 ===================
+=================== 08.12.2026 12:42:03 ===================
 Zweig: main
 Hole Stand von GitHub ...
 Warning: Identity file /home/hausverwaltung/.ssh/github_hausverwaltung not accessible: No such file or directory.
 
 Neu auf GitHub:
-  - Merge pull request #36 from Loqmanbaris/claude/project-thread-f68qci
-  - Leerstand: Link „Nutzung ändern“ je Wohnung und Hinweis, wie man eine Wohnung als Montage-Wohnung führt
+  - Merge pull request #37 from Loqmanbaris/claude/project-thread-d5mp7f
+  - Merge remote-tracking branch 'origin/main' into claude/project-thread-d5mp7f
+  - Zahlungen automatisch Rechnungen zuordnen (Rechnungsnummer und Betrag eindeutig)
 
 Sicherung der Datenbank ...
-Sicherung erstellt: sicherung-2026-12-08-1232.bkp (53,8 MB, 97 Tabellen, 2126 Zeilen)
+Sicherung erstellt: sicherung-2026-12-08-1242.bkp (53,8 MB, 97 Tabellen, 2127 Zeilen)
 
 Wartungsmodus an ...
 Code übernehmen ...
 Datenbank umstellen ...
 
-   INFO  Nothing to migrate.  
+   INFO  Running migrations.  
+
+  2026_12_08_000002_add_invoice_auto_off_to_bank_transactions .... 7.89ms DONE
 
 
 Selbsttests ...
@@ -74,4 +77,4 @@ Selbsttests ...
   OK      zinsen:selbsttest
   OK      zweifaktor:selbsttest
 
-FERTIG: Neuer Stand 6d3300a – Merge pull request #36 from Loqmanbaris/claude/project-thread-f68qci ist online.
+FERTIG: Neuer Stand 9e21d64 – Merge pull request #37 from Loqmanbaris/claude/project-thread-d5mp7f ist online.
