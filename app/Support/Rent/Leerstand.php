@@ -23,6 +23,14 @@ class Leerstand
     /** Nutzungsarten, die nie als Leerstand zählen (tageweise vermietet bzw. selbst genutzt). */
     public const NOT_VACANT = ['montage', 'selbst'];
 
+    /** Kacheln zum Filtern: Schlüssel => [Bezeichnung, Nutzungsarten]. */
+    public const GROUPS = [
+        'wohnen' => ['Wohnen', ['wohnen']],
+        'gewerbe' => ['Gewerbe', ['gewerbe_option', 'gewerbe_ohne_option']],
+        'montage' => ['Montage-Wohnung', ['montage']],
+        'selbst' => ['Selbstnutzung', ['selbst']],
+    ];
+
     /** Durchschnittliche Tage pro Monat (365,25 / 12). */
     private const DAYS_PER_MONTH = 30.4375;
 
@@ -84,22 +92,65 @@ class Leerstand
         // Längster Leerstand zuerst, „noch nie vermietet“ ans Ende
         usort($rows, fn ($a, $b) => ($a['since'] ? $a['since']->format('Y-m-d') : '9999') <=> ($b['since'] ? $b['since']->format('Y-m-d') : '9999'));
 
+        return self::summarize($rows, $units->count(), (float) $units->sum('area_sqm')) + [
+            'rate' => $rate,
+            'unit_usage' => $units->countBy('usage_type')->all(),
+            'montage' => $excluded->where('usage_type', 'montage')->count(),
+            'excluded' => $excluded,
+        ];
+    }
+
+    /** Summen über die Zeilen. */
+    private static function summarize(array $rows, int $units, float $area): array
+    {
         $monthlySum = array_sum(array_map(fn ($r) => (float) $r['monthly'], $rows));
 
         return [
             'rows' => $rows,
-            'rate' => $rate,
-            'units' => $units->count(),
+            'units' => $units,
             'vacant' => count($rows),
-            'area' => (float) $units->sum('area_sqm'),
+            'area' => $area,
             'vacant_area' => (float) array_sum(array_map(fn ($r) => (float) $r['area'], $rows)),
             'monthly' => round($monthlySum, 2),
             'yearly' => round($monthlySum * 12, 2),
             'accrued' => round(array_sum(array_map(fn ($r) => (float) $r['accrued'], $rows)), 2),
             'missing_area' => count(array_filter($rows, fn ($r) => $r['area'] === null)),
-            'montage' => $excluded->where('usage_type', 'montage')->count(),
-            'excluded' => $excluded,
         ];
+    }
+
+    /**
+     * Kacheln je Nutzungsart: [schlüssel => [label, anzahl leer bzw. Einheiten, fehlt pro Monat oder null, zählt als Leerstand]].
+     * „alle“ steht vorn.
+     */
+    public static function tiles(array $d): array
+    {
+        $tiles = ['alle' => ['Alle', $d['vacant'], $d['monthly'], true]];
+        foreach (self::GROUPS as $key => [$label, $types]) {
+            if (in_array($types[0], self::NOT_VACANT, true)) {
+                $n = $d['excluded']->filter(fn ($u) => in_array($u->usage_type, $types, true))->count();
+                $tiles[$key] = [$label, $n, null, false];
+                continue;
+            }
+            $rows = array_filter($d['rows'], fn ($r) => in_array($r['unit']->usage_type, $types, true));
+            $tiles[$key] = [$label, count($rows), round(array_sum(array_map(fn ($r) => (float) $r['monthly'], $rows)), 2), true];
+        }
+
+        return $tiles;
+    }
+
+    /** Liste und Summen auf eine Nutzungsart (Schlüssel aus GROUPS) eingrenzen. */
+    public static function filter(array $d, ?string $group): array
+    {
+        if ($group === null || ! isset(self::GROUPS[$group])) {
+            return $d;
+        }
+        $types = self::GROUPS[$group][1];
+        $rows = array_values(array_filter($d['rows'], fn ($r) => in_array($r['unit']->usage_type, $types, true)));
+        $units = array_sum(array_map(fn ($t) => (int) ($d['unit_usage'][$t] ?? 0), $types));
+
+        return self::summarize($rows, $units, 0.0) + [
+            'excluded' => $d['excluded']->filter(fn ($u) => in_array($u->usage_type, $types, true))->values(),
+        ] + $d;
     }
 
     /** Satz pro m² für eine Einheit: eigener Preis, sonst allgemeiner Satz. */

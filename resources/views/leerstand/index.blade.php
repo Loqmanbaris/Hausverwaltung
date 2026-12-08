@@ -19,6 +19,30 @@
   </form>
 @endif
 
+<style>
+.ls-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.6rem;margin:0 0 1rem}
+.ls-tile{display:block;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius,10px);padding:.75rem .9rem;text-decoration:none;color:var(--ink)}
+.ls-tile:hover{border-color:var(--line-strong)}
+.ls-tile.on{border:2px solid var(--brand);padding:calc(.75rem - 1px) calc(.9rem - 1px)}
+.ls-tile b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.ls-tile strong{display:block;font-size:1.4rem;line-height:1.2;margin-top:.15rem;font-variant-numeric:tabular-nums}
+.ls-tile span{font-size:.9rem;color:var(--muted)}
+</style>
+<div class="ls-tiles">
+  @foreach ($tiles as $k => [$label, $n, $loss, $counts])
+    <a href="{{ route('vacancy.index', array_filter(['eigentuemer' => $ownerId, 'nutzung' => $k === 'alle' ? null : $k])) }}" @class(['ls-tile', 'on' => ($group ?? 'alle') === $k])>
+      <b>{{ $label }}</b>
+      <strong>{{ $n }}</strong>
+      <span>{{ $counts ? 'leer · '.$eur($loss).' / Monat' : 'zählt nicht als Leerstand' }}</span>
+    </a>
+  @endforeach
+</div>
+
+@if ($group !== null && ! $tiles[$group][3])
+  @php($nv = true)
+@endif
+
+@if (empty($nv))
 <div class="rt-stats">
   <div class="rt-stat"><strong>{{ $d['vacant'] }} von {{ $d['units'] }}</strong><span>Einheiten leer</span></div>
   <div class="rt-stat"><strong>{{ $qm($d['vacant_area']) }}</strong><span>leere Fläche</span></div>
@@ -26,7 +50,9 @@
   <div class="rt-stat"><strong>{{ $eur($d['yearly']) }}</strong><span>fehlen pro Jahr</span></div>
   <div class="rt-stat"><strong>{{ $eur($d['accrued']) }}</strong><span>bisher entgangen</span></div>
 </div>
+@endif
 
+@if (empty($nv))
 <div class="sd-card">
   @if ($d['rows'] === [])
     <p class="rt-ok" style="margin:0">Keine Einheit steht leer.</p>
@@ -34,6 +60,7 @@
     <form method="POST" action="{{ route('vacancy.prices') }}">
     @csrf @method('PUT')
     @if ($ownerId)<input type="hidden" name="eigentuemer" value="{{ $ownerId }}">@endif
+    @if ($group)<input type="hidden" name="nutzung_filter" value="{{ $group }}">@endif
     <div class="sd-table-wrap"><table class="sd rt-stack">
       <thead><tr><th>Einheit</th><th>Nutzung</th><th class="rt-num">Fläche</th><th class="rt-num">Preis pro m²</th><th>Leer seit</th><th class="rt-num">Fehlt pro Monat</th><th class="rt-num">Bisher entgangen</th></tr></thead>
       <tbody>
@@ -61,6 +88,12 @@
     @endif
   @endif
 </div>
+
+@endif
+
+@if (! empty($nv) && $d['excluded']->isEmpty())
+  <div class="sd-card"><p class="sd-muted" style="margin:0">Keine {{ $tiles[$group][0] }} vorhanden.</p></div>
+@endif
 
 @if ($d['excluded']->isNotEmpty())
   <div class="sd-card">

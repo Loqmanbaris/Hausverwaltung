@@ -33,6 +33,8 @@ class LeerstandSelbsttest extends Command
             'Spalte Preis pro m²' => \Illuminate\Support\Facades\Schema::hasColumn('units', 'rent_per_sqm'),
             'Eigener Preis vor allgemeinem Satz' => Leerstand::rateFor(new \App\Models\Unit(['rent_per_sqm' => 11.5]), 9.0) === 11.5 && Leerstand::rateFor(new \App\Models\Unit(), 9.0) === 9.0,
             'Nutzungsart Selbstnutzung' => isset(\App\Support\Stammdaten::USAGE['selbst']) && in_array('selbst', Leerstand::NOT_VACANT, true),
+            'Kacheln und Filter' => $data === null || (count(Leerstand::tiles($data)) === count(Leerstand::GROUPS) + 1
+                && array_sum(array_map(fn ($g) => Leerstand::filter($data, $g)['vacant'], ['wohnen', 'gewerbe'])) === $data['vacant']),
             'Satz pro m² lesbar' => Leerstand::rate() >= 0,
             'Leerstand berechnen' => $user === null || ($data !== null && is_array($data['rows'])),
             'Summe stimmt' => $data === null || abs($sum - $data['monthly']) < 0.01 && abs($data['yearly'] - $data['monthly'] * 12) < 0.05,
