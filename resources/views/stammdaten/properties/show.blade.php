@@ -104,4 +104,5 @@
     </form>
   </div>
 @endif
+@include('finance.loan-dialog')
 @endsection

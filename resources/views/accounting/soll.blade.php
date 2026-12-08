@@ -101,7 +101,7 @@ tr.bo-future td{color:var(--muted)}
           <dt class="sub">Bleibt {{ $year }}</dt><dd class="sub">{{ $eur($o['bleibt']) }}</dd>
         </dl>
         @if ($o['id'])
-          <div class="sd-actions"><a class="sd-btn" href="{{ route('loans.create', ['objekt' => $o['id']]) }}">+ Darlehen eintragen</a><a class="sd-btn sec" href="{{ route('recurring.create') }}">+ Laufende Kosten</a></div>
+          <div class="sd-actions"><a class="sd-btn" data-loan-new data-objekt="{{ $o['id'] }}" href="{{ route('loans.create', ['objekt' => $o['id']]) }}">+ Darlehen eintragen</a><a class="sd-btn sec" href="{{ route('recurring.create') }}">+ Laufende Kosten</a></div>
         @endif
       </div>
     @endforeach
@@ -145,4 +145,5 @@ tr.bo-future td{color:var(--muted)}
     </details>
   <p class="sd-muted" style="margin:.8rem 0 0">Miete = Kaltmiete, Stellplatz, Garage, Möblierung und Nebenkosten-Vorauszahlungen laut Mietstand der Verträge (bei Ein- oder Auszug anteilig). Bank = Raten laut den hinterlegten aktiven Darlehen unter „Finanzierung“, ohne Sondertilgungen. Laufende Kosten = aktive Wiederkehrende Ausgaben, die einem Objekt zugeordnet sind, auf den Monat umgerechnet. Ein Haus trägt sich, wenn nach Raten und Kosten im Monat etwas übrig bleibt.</p>
 </div>
+@include('finance.loan-dialog')
 @endsection
