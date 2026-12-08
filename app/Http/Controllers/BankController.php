@@ -76,7 +76,8 @@ class BankController extends Controller
             ->with('status', 'Kontoauszug eingelesen: '.$import->rows_new.' neue Umsätze'
                 .($import->rows_duplicate > 0 ? ', '.$import->rows_duplicate.' waren schon vorhanden' : '')
                 .($import->rows_skipped > 0 ? ', '.$import->rows_skipped.' vorgemerkte übersprungen' : '')
-                .'. '.$open.' Gutschrift'.($open === 1 ? '' : 'en').' zum Zuordnen.');
+                .'. '.$open.' Gutschrift'.($open === 1 ? '' : 'en').' zum Zuordnen.'
+                .(($auto = \App\Support\Rechnung\AutoZuordnung::message(\App\Support\Rechnung\AutoZuordnung::$last ?? ['count' => 0])) !== '' ? ' '.$auto : ''));
     }
 
     public function transactions(Request $request)

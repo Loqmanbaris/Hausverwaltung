@@ -68,6 +68,13 @@ class DailyTasks
             }
         }
 
+        // Zahlungseingänge mit Rechnungsnummer und passendem Betrag automatisch der Rechnung zuordnen (Wunsch Inhaber 08.12.2026).
+        // Läuft über alle offenen Gutschriften, also auch über ältere und über Rechnungen, die nach der Zahlung festgeschrieben wurden.
+        $auto = \App\Support\Rechnung\AutoZuordnung::run();
+        if ($auto['count'] > 0) {
+            $lines[] = 'Rechnungen: '.\App\Support\Rechnung\AutoZuordnung::message($auto);
+        }
+
         // Soll-Mieten für den laufenden Monat anlegen und Zahlungen neu zuordnen (Paket 5a)
         $rent = RentLedger::syncAll();
         $lines[] = 'Mieten: '.$rent['leases'].' Verträge geprüft, '.$rent['created'].' neue Soll-Posten'.($rent['changed'] > 0 ? ', '.$rent['changed'].' angepasst' : '');

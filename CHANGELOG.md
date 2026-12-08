@@ -2,6 +2,14 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Zahlungen automatisch Rechnungen zuordnen
+1. Kommt eine Zahlung auf das Konto (Kontoauszug einlesen oder Kontoabruf), wird sie automatisch der offenen Rechnung zugeordnet, wenn die Rechnungsnummer im Verwendungszweck steht (z. B. „RE021“, „RE 21“, „Rechnung 21“) UND der Betrag genau dem offenen Betrag entspricht. Die Rechnung springt dann auf „Bezahlt“.
+2. Mehrere Rechnungen in einer Überweisung: automatisch, wenn alle genannten Nummern zusammen genau den Betrag ergeben.
+3. Nicht eindeutig (Teilzahlung, keine Nummer, anderer Betrag) bleibt wie bisher ein Vorschlag zum Bestätigen.
+4. Sichtbar: auf der Rechnung „automatisch zugeordnet“, bei Umsätzen „(automatisch)“. Rückgängig über „Entfernen“ auf der Rechnung oder „Zurücksetzen“ am Umsatz; dieser Umsatz wird danach nicht noch einmal automatisch zugeordnet.
+5. Der tägliche Lauf geht alle offenen Gutschriften durch (auch ältere). Auf „Umsätze“ zeigt ein Hinweis mit Knopf „Jetzt zuordnen“, wenn eindeutige Treffer warten.
+Migration 2026_12_08_000002_add_invoice_auto_off_to_bank_transactions. Selbsttest: zahlung:selbsttest
+
 ## Fehlerprotokoll
 1. Neue Seite Einstellungen → System → „Fehlerprotokoll“ (Adresse /fehlerprotokoll, nur Administratoren). Die Kachel zeigt die Zahl offener Fehler.
 2. Jeder Programmfehler auf der Seite und im nächtlichen Lauf wird mitgeschrieben: wann (zuerst/zuletzt), wie oft, auf welcher Seite, bei welchem Benutzer, dazu eine verständliche Beschreibung.

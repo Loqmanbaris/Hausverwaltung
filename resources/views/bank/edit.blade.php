@@ -116,7 +116,7 @@
           <div class="be-pay">
             <span class="be-st">Rechnung</span>
             <span style="flex:1 1 18rem">{{ Money::format($ip->amount) }} · <a href="{{ route('invoices.show', $ip->invoice_id) }}">{{ $ip->invoice?->number }} – {{ ((array) $ip->invoice?->buyer)['name'] ?? '' }}</a>
-              <br><span class="sd-muted">Entfernen auf der Rechnung unter „Zahlungen“</span></span>
+              <br><span class="sd-muted">{{ $ip->source === 'auto' ? 'Automatisch zugeordnet (Rechnungsnummer und Betrag passen). ' : '' }}Entfernen auf der Rechnung unter „Zahlungen“</span></span>
           </div>
         @endforeach
       @endif

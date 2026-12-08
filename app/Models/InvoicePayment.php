@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** Zahlung zu einer Rechnung: aus einem Kontoumsatz zugeordnet oder von Hand erfasst. */
 class InvoicePayment extends Model
 {
-    public const SOURCES = ['bank' => 'Kontoumsatz', 'hand' => 'von Hand'];
+    public const SOURCES = ['bank' => 'Kontoumsatz', 'auto' => 'Kontoumsatz (automatisch)', 'hand' => 'von Hand'];
 
     protected $fillable = ['invoice_id', 'bank_transaction_id', 'paid_on', 'amount', 'source', 'note', 'created_by'];
 

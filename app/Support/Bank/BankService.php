@@ -85,7 +85,7 @@ class BankService
         $ownIban = Stammdaten::normalizeIban((string) $account->iban);
 
         try {
-            return DB::transaction(function () use ($parsed, $filename, $account, $user, $stored, $ownIban) {
+            $import = DB::transaction(function () use ($parsed, $filename, $account, $user, $stored, $ownIban) {
                 $import = BankImport::create([
                     'owner_id' => $account->owner_id,
                     'owner_bank_account_id' => $account->id,
@@ -148,6 +148,11 @@ class BankService
 
             throw $e;
         }
+
+        // Zahlungseingänge mit Rechnungsnummer und passendem Betrag gleich der Rechnung zuordnen (Wunsch Inhaber 08.12.2026)
+        \App\Support\Rechnung\AutoZuordnung::$last = (int) $import->rows_new > 0 ? \App\Support\Rechnung\AutoZuordnung::afterImport((int) $import->id) : null;
+
+        return $import;
     }
 
     /**

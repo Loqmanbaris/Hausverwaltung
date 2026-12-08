@@ -58,6 +58,8 @@ Route::middleware([SecurityHeaders::class, 'auth', EnsureTwoFactor::class, Ensur
     Route::post('/rechnungen/{invoice}/zahlungen', [InvoicePaymentController::class, 'store'])->name('invoices.payments.store');
     Route::delete('/rechnungen/{invoice}/zahlungen/{payment}', [InvoicePaymentController::class, 'destroy'])->name('invoices.payments.destroy');
     Route::post('/kontoauszuege/umsaetze/{tx}/rechnungen', [InvoicePaymentController::class, 'assign'])->name('bank.invoices.assign');
+    // Eindeutige Treffer (Rechnungsnummer und Betrag) sofort zuordnen; sonst passiert das beim Einlesen und im täglichen Lauf
+    Route::post('/kontoauszuege/rechnungen-automatisch', [InvoicePaymentController::class, 'auto'])->name('bank.invoices.auto');
     Route::post('/rechnungen/{invoice}/versendet', [InvoiceController::class, 'sent'])->name('invoices.sent');
     Route::post('/rechnungen/{invoice}/mail', [InvoiceController::class, 'mail'])->middleware('throttle:30,1')->name('invoices.mail');
     Route::get('/rechnungen/{invoice}/pdf', [InvoiceController::class, 'pdf'])->name('invoices.pdf');

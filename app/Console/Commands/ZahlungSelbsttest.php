@@ -15,6 +15,22 @@ class ZahlungSelbsttest extends Command
 
     protected $description = 'Selbsttest Zahlungen zu Rechnungen';
 
+    /** Rechnungsnummer + genauer Betrag = automatisch; Teilzahlung, fehlende Nummer oder falsche Summe = nur Vorschlag. */
+    private static function autoOk(): bool
+    {
+        $A = \App\Support\Rechnung\AutoZuordnung::class;
+        $inv = [['id' => 19, 'number' => 'RE019', 'open' => 3317.0], ['id' => 20, 'number' => 'RE020', 'open' => 1200.0], ['id' => 21, 'number' => 'RE021', 'open' => 450.5]];
+
+        return $A::pick(['amount' => 3317.0, 'text' => 'UAB HEADEX Rechnung RE019'], $inv) === [19 => 3317.0]
+            && $A::pick(['amount' => 1650.5, 'text' => 'Headex RE020 und RE021'], $inv) === [20 => 1200.0, 21 => 450.5]
+            && $A::pick(['amount' => 1000.0, 'text' => 'Headex RE019 Anzahlung'], $inv) === null
+            && $A::pick(['amount' => 3317.0, 'text' => 'UAB Headex Juli'], $inv) === null
+            && $A::pick(['amount' => 1200.0, 'text' => 'RE020 RE021'], $inv) === null
+            && $A::pick(['amount' => -3317.0, 'text' => 'RE019'], $inv) === null
+            && \App\Models\InvoicePayment::SOURCES['auto'] !== ''
+            && Schema::hasColumn('bank_transactions', 'invoice_auto_off') && Route::has('bank.invoices.auto') && view()->exists('bank.auto-invoices');
+    }
+
     public function handle(): int
     {
         $inv = ['number' => 'RE019', 'name' => 'UAB Headex', 'open' => 3317.0, 'gross' => 3317.0];
@@ -50,6 +66,7 @@ class ZahlungSelbsttest extends Command
                 && \App\Http\Controllers\BankController::period('2026-Q1') === ['2026-01-01', '2026-03-31', '2026-Q1']
                 && \App\Http\Controllers\BankController::period('2024-02') === ['2024-02-01', '2024-02-29', '2024-02']
                 && \App\Http\Controllers\BankController::period('x') === [null, null, ''],
+            'Automatisch zuordnen nur bei eindeutigem Treffer' => self::autoOk(),
             'Seiten' => Route::has('bank.invoices.assign') && Route::has('invoices.payments.store') && Route::has('invoices.payments.destroy'),
             'Kopieren und Zahlungserinnerung' => Route::has('invoices.duplicate') && method_exists(\App\Support\Rechnung\Fakturierung::class, 'duplicate')
                 && str_contains((string) file_get_contents(resource_path('views/invoices/show.blade.php')), 'Zahlungserinnerung'),
