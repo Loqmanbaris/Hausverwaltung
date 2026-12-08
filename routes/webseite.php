@@ -41,6 +41,7 @@ Route::middleware([SecurityHeaders::class, 'auth', EnsureTwoFactor::class])->gro
     Route::get('/inserate/{listing}/portale', [ListingController::class, 'portal'])->name('listings.portal');
     Route::get('/inserate/{listing}/fotos.zip', [ListingController::class, 'photosZip'])->name('listings.photos.zip');
 
+    Route::get('/einheiten/{unit}/inserat', [ListingController::class, 'prepare'])->name('listings.prepare');
     Route::get('/einheiten/{unit}/belegung', [BookingController::class, 'index'])->name('bookings.index');
     Route::post('/einheiten/{unit}/belegung', [BookingController::class, 'store'])->name('bookings.store');
     Route::put('/einheiten/{unit}/belegung/{booking}', [BookingController::class, 'update'])->name('bookings.update');

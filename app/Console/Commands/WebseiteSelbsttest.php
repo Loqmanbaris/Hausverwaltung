@@ -28,7 +28,7 @@ class WebseiteSelbsttest extends Command
         $checks = [
             'Tabellen' => Schema::hasTable('listings') && Schema::hasTable('listing_photos') && Schema::hasTable('unit_bookings') && Schema::hasTable('inquiries'),
             'Öffentliche Seiten' => Route::has('public.wohnen') && Route::has('public.montage') && Route::has('public.listing') && Route::has('public.send') && Route::has('public.photo'),
-            'Verwaltung' => Route::has('listings.index') && Route::has('listings.portal') && Route::has('bookings.index') && Route::has('inquiries.index'),
+            'Verwaltung' => Route::has('listings.index') && Route::has('listings.portal') && Route::has('listings.prepare') && method_exists(\App\Support\Listings\PortalText::class, 'facebook') && Route::has('bookings.index') && Route::has('inquiries.index'),
             'Vorlagen' => view()->exists('public.listing') && view()->exists('listings.form') && view()->exists('bookings.index'),
             'Belegungskalender' => $calendar,
             'Merkmale' => count(Listings::FEATURES) >= 10,

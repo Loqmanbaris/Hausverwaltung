@@ -33,7 +33,7 @@
   <div class="sd-actions">
     <a class="sd-btn sec" href="{{ route('listings.index') }}">Alle Inserate</a>
     @if ($listing->exists)
-      <a class="sd-btn sec" href="{{ route('listings.portal', $listing) }}">Text für ImmoScout24 / Kleinanzeigen</a>
+      <a class="sd-btn sec" href="{{ route('listings.portal', $listing) }}">Inserat vorbereiten (Kleinanzeigen, Facebook)</a>
       @if ($listing->kind === 'montage')
         <a class="sd-btn sec" href="{{ route('bookings.index', $listing->unit_id) }}">Belegung</a>
       @endif
