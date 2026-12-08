@@ -2,6 +2,12 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Monatsübersicht: Miete und Darlehen
+1. Zweiter Summenstreifen: Mieteinnahmen, Darlehensraten, Miete nach Darlehen und wie viel Prozent der Miete an die Bank gehen.
+2. Monatstabelle mit eigener Spalte „Darlehen“.
+3. Knopf „Finanzierung“ (Restschuld, Zinsbindung, Rendite je Objekt).
+Keine Migration.
+
 ## Leerstand: Kacheln je Nutzungsart
 1. Oben auf der Leerstand-Seite Kacheln Alle, Wohnen, Gewerbe, Montage-Wohnung, Selbstnutzung mit Anzahl und fehlender Miete pro Monat.
 2. Antippen filtert Liste und Summen; nach dem Speichern bleibt der Filter stehen.
