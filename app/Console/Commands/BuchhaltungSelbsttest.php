@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Lease;
 use App\Models\LeaseRent;
 use App\Models\Loan;
+use App\Models\RecurringExpense;
 use App\Support\Finance\Monatsuebersicht;
 use App\Support\Finance\SollPlan;
 use Illuminate\Console\Command;
@@ -41,6 +42,9 @@ class BuchhaltungSelbsttest extends Command
         $loan->setRelation('events', collect());
         $loan->setRelation('property', null);
         $soll = SollPlan::compute([$l1, $l2], [$loan], 2026, '2026-12-08');
+        $cost = new RecurringExpense(['property_id' => 1, 'amount_gross' => 600, 'frequency' => 'quarterly', 'active' => true, 'start_date' => '2026-07-01']);
+        $cost->setRelation('property', null);
+        $mitKosten = SollPlan::compute([$l1, $l2], [$loan], 2026, '2026-12-08', [$cost]);
         $j = $r['months'][1];
         $f = $r['months'][2];
         $t = $r['total'];
@@ -54,6 +58,7 @@ class BuchhaltungSelbsttest extends Command
             'Soll: Miete 17.600 (Erhöhung Juli, Einzug 16.03. anteilig)' => $soll['total']['gesamt'] === 17600.0 && $soll['months'][3]['miete'] === 1120.0 && $soll['months'][7]['gesamt'] === 1620.0,
             'Soll: Bank 6.000, bleibt 11.600' => $soll['total']['bank'] === 6000.0 && $soll['total']['bleibt'] === 11600.0 && $soll['months'][1]['bank'] === 500.0,
             'Soll: Dezember 1.620 Miete, 500 Bank, 2 Verträge' => $soll['now']['gesamt'] === 1620.0 && $soll['now']['bank'] === 500.0 && $soll['objects'][0]['units'] === 2,
+            'Soll: laufende Kosten 200 im Monat ab Juli, bleibt 10.400' => $mitKosten['total']['kosten'] === 1200.0 && $mitKosten['months'][6]['kosten'] === 0.0 && $mitKosten['total']['bleibt'] === 10400.0 && $mitKosten['objects'][0]['month_bleibt'] === 920.0,
             'Seite und Ansicht' => Route::has('accounting.overview') && view()->exists('accounting.overview') && Route::has('accounting.soll') && view()->exists('accounting.soll'),
         ];
         $this->line('Selbsttest Buchhaltung (Monatsübersicht)');

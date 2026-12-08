@@ -4,6 +4,8 @@ namespace App\Support\Finance;
 
 use App\Models\Lease;
 use App\Models\Loan;
+use App\Models\Property;
+use App\Models\RecurringExpense;
 use App\Support\Rent\RentMath;
 
 /**
@@ -14,7 +16,7 @@ class SollPlan
 {
     private static function emptyRow(): array
     {
-        return ['miete' => 0.0, 'nk' => 0.0, 'ust' => 0.0, 'gesamt' => 0.0, 'bank' => 0.0, 'zinsen' => 0.0, 'tilgung' => 0.0, 'bleibt' => 0.0];
+        return ['miete' => 0.0, 'nk' => 0.0, 'ust' => 0.0, 'gesamt' => 0.0, 'bank' => 0.0, 'zinsen' => 0.0, 'tilgung' => 0.0, 'kosten' => 0.0, 'bleibt' => 0.0];
     }
 
     /**
@@ -22,9 +24,11 @@ class SollPlan
      *
      * @param  iterable<Lease>  $leases  mit rents und unit.property
      * @param  iterable<Loan>  $loans  mit events und property
+     * @param  iterable<RecurringExpense>  $costs  laufende Kosten (Wiederkehrende Ausgaben) je Objekt
+     * @param  iterable<Property>  $properties  alle Objekte, damit auch Häuser ohne Miete oder Darlehen erscheinen
      * @return array{months: array<int, array>, total: array, objects: array<int, array>, now: array}
      */
-    public static function compute(iterable $leases, iterable $loans, int $year, ?string $today = null): array
+    public static function compute(iterable $leases, iterable $loans, int $year, ?string $today = null, iterable $costs = [], iterable $properties = []): array
     {
         $today ??= date('Y-m-d');
         $months = [];
@@ -34,11 +38,14 @@ class SollPlan
         $objects = [];
         $obj = function (?object $property) use (&$objects): string {
             $key = $property ? 'p'.$property->id : 'x';
-            $objects[$key] ??= ['name' => $property?->name ?? 'Ohne Objekt', 'units' => 0] + self::emptyRow() + ['month_miete' => 0.0, 'month_bank' => 0.0];
+            $objects[$key] ??= ['id' => $property?->id, 'name' => $property?->name ?? 'Ohne Objekt', 'units' => 0, 'loans' => []] + self::emptyRow() + ['month_miete' => 0.0, 'month_bank' => 0.0, 'month_kosten' => 0.0];
 
             return $key;
         };
         $nowMonth = (int) substr($today, 0, 4) === $year ? (int) substr($today, 5, 2) : 1;
+        foreach ($properties as $p) {
+            $obj($p);
+        }
 
         foreach ($leases as $l) {
             if ($l->start_date === null) {
@@ -75,6 +82,7 @@ class SollPlan
 
         foreach ($loans as $loan) {
             $key = $obj($loan->property);
+            $objects[$key]['loans'][] = ['id' => $loan->id, 'name' => $loan->name, 'month' => LoanPlan::monthly($loan, $today)];
             foreach (LoanPlan::schedule($loan) as $r) {
                 if ($r['type'] !== 'rate' || (int) substr($r['date'], 0, 4) !== $year) {
                     continue;
@@ -90,21 +98,44 @@ class SollPlan
             }
         }
 
+        // Laufende Kosten: Wiederkehrende Ausgaben je Objekt, auf Monate umgelegt
+        $per = ['monthly' => 12, 'quarterly' => 4, 'half_yearly' => 2, 'yearly' => 1];
+        foreach ($costs as $c) {
+            if (! $c->active || $c->property_id === null) {
+                continue;
+            }
+            $monthAmount = (float) $c->amount_gross * ($per[$c->frequency] ?? 0) / 12;
+            $key = $obj($c->property);
+            for ($i = 1; $i <= 12; $i++) {
+                $ms = sprintf('%04d-%02d-01', $year, $i);
+                $me = date('Y-m-t', strtotime($ms));
+                if (($c->start_date && $c->start_date->format('Y-m-d') > $me) || ($c->end_date && $c->end_date->format('Y-m-d') < $ms)) {
+                    continue;
+                }
+                $months[$i]['kosten'] += $monthAmount;
+                $objects[$key]['kosten'] += $monthAmount;
+                if ($i === $nowMonth) {
+                    $objects[$key]['month_kosten'] += $monthAmount;
+                }
+            }
+        }
+
         $round = fn (array $a) => array_map(fn ($v) => is_float($v) ? round($v, 2) : $v, $a);
         $total = self::emptyRow();
         foreach ($months as $i => $m) {
-            $m['bleibt'] = $m['gesamt'] - $m['bank'];
+            $m['bleibt'] = $m['gesamt'] - $m['bank'] - $m['kosten'];
             $months[$i] = $round($m);
             foreach ($total as $k => $_) {
                 $total[$k] += $m[$k];
             }
         }
         foreach ($objects as $k => $o) {
-            $o['bleibt'] = $o['gesamt'] - $o['bank'];
+            $o['bleibt'] = $o['gesamt'] - $o['bank'] - $o['kosten'];
+            $o['month_bleibt'] = $o['month_miete'] - $o['month_bank'] - $o['month_kosten'];
             $objects[$k] = $round($o);
         }
-        // Objekte mit Miete oder Rate, nach Name; „Ohne Objekt“ zuletzt
-        $objects = array_filter($objects, fn ($o) => $o['gesamt'] > 0 || $o['bank'] > 0);
+        // Alle Objekte nach Name; „Ohne Objekt“ nur, wenn dort etwas steht, und zuletzt
+        $objects = array_filter($objects, fn ($o) => $o['id'] !== null || $o['gesamt'] > 0 || $o['bank'] > 0 || $o['kosten'] > 0);
         uasort($objects, fn ($a, $b) => [$a['name'] === 'Ohne Objekt', $a['name']] <=> [$b['name'] === 'Ohne Objekt', $b['name']]);
 
         return [
@@ -122,7 +153,9 @@ class SollPlan
             ->where(fn ($q) => $q->whereNull('end_date')->orWhere('end_date', '>=', $from))
             ->with(['rents', 'unit.property'])->get();
         $loans = Loan::query()->whereIn('owner_id', $ownerIds)->where('status', 'aktiv')->with(['events', 'property'])->get();
+        $costs = RecurringExpense::query()->whereIn('owner_id', $ownerIds)->where('active', true)->whereNotNull('property_id')->with('property')->get();
+        $properties = Property::query()->whereIn('owner_id', $ownerIds)->orderBy('name')->get();
 
-        return self::compute($leases, $loans, $year);
+        return self::compute($leases, $loans, $year, null, $costs, $properties);
     }
 }
