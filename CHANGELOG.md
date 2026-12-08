@@ -7,6 +7,11 @@ Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 2. Neuer Menüpunkt Buchhaltung → Soll-Übersicht (/buchhaltung/soll): Miete laut Verträgen gegen Raten laut Darlehen, je Monat, Jahr und Objekt, Umsätze nur als Vergleich.
 Keine Migration.
 
+## Inserat vorbereiten (Kleinanzeigen, Facebook, Webseite)
+1. Wohnungsstatus: Knopf „Inserat vorbereiten“ an jeder leeren Wohnung. Gibt es schon ein Inserat, öffnet er die Vorbereitungs-Seite, sonst ein neues Inserat mit den Daten der Wohnung.
+2. Vorbereitungs-Seite (bisher „Texte für Portale“) in vier Schritten: auf eigener Webseite zeigen/abnehmen, Fotos (am Handy mit einem Tipp ins Fotoalbum, sonst ZIP), Kleinanzeigen (Titel, Preis, Text, Knopf zum Einstellen), Facebook Marketplace (Preis, Text, Knopf zum Einstellen). ImmoScout24 aufklappbar.
+3. Kein automatisches Posten (bieten Kleinanzeigen und Facebook nicht an); alles zum Kopieren und Einfügen. Keine Migration.
+
 ## Monatsübersicht: Soll laut Verträgen und Darlehen
 1. Neuer Bereich oben: Miete laut Mietverträgen und Raten laut Darlehen, für den aktuellen Monat und das ganze Jahr, mit „Bleibt“ und Anteil an die Bank – unabhängig von Kontoumsätzen.
 2. Tabelle je Objekt und aufklappbar alle Monate (Kaltmiete, NK-Vorauszahlung, Zinsen/Tilgung) mit Vergleich zum Konto.

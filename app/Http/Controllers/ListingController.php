@@ -130,7 +130,9 @@ class ListingController extends Controller
         $listing->update(['status' => $status, 'published_at' => $status === 'online' ? ($listing->published_at ?? now()) : $listing->published_at]);
         Audit::log('listing.'.$status, $listing, 'Inserat '.($status === 'online' ? 'online gestellt' : 'offline genommen').': '.$listing->title);
 
-        return redirect()->route('listings.edit', $listing)->with('status', $status === 'online' ? 'Das Inserat ist jetzt auf der Webseite zu sehen.' : 'Das Inserat ist nicht mehr auf der Webseite zu sehen.');
+        $back = $request->input('zurueck') === 'vorbereiten' ? route('listings.portal', $listing) : route('listings.edit', $listing);
+
+        return redirect()->to($back)->with('status', $status === 'online' ? 'Das Inserat ist jetzt auf der Webseite zu sehen.' : 'Das Inserat ist nicht mehr auf der Webseite zu sehen.');
     }
 
     public function destroy(Listing $listing)
@@ -228,8 +230,21 @@ class ListingController extends Controller
             'facts' => PortalText::facts($listing),
             'is24' => PortalText::immoscout($listing),
             'ka' => PortalText::kleinanzeigen($listing),
+            'fb' => PortalText::facebook($listing),
             'missing' => Listings::missing($listing),
         ]);
+    }
+
+    /** Knopf „Inserat vorbereiten“ (Wohnungsstatus): vorhandenes Inserat der Einheit öffnen, sonst neues anlegen. */
+    public function prepare(Unit $unit)
+    {
+        $unit = Unit::visibleTo($this->me())->findOrFail($unit->id);
+        $listing = Listing::visibleTo($this->me())->where('unit_id', $unit->id)
+            ->orderByRaw("field(status, 'online', 'entwurf', 'offline')")->orderByDesc('updated_at')->first();
+
+        return $listing
+            ? redirect()->route('listings.portal', $listing)
+            : redirect()->route('listings.create', ['einheit' => $unit->id]);
     }
 
     public function photosZip(Listing $listing)
