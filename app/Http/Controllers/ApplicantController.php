@@ -13,6 +13,7 @@ use App\Support\Interessenten\Interessenten;
 use App\Support\Interessenten\Letters;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /** Mietinteressenten: Liste, Anlegen, Besichtigungen, Selbstauskunft, Zu- und Absage, Mieter anlegen (Paket 31). */
@@ -272,7 +273,9 @@ class ApplicantController extends Controller
         $ownerId = null;
         if (! empty($d['unit_id'])) {
             $unit = Unit::visibleTo($this->me())->with('property')->find((int) $d['unit_id']);
-            abort_if($unit === null, 404);
+            if ($unit === null) {
+                throw ValidationException::withMessages(['unit_id' => 'Diese Wohnung gibt es nicht mehr. Bitte neu auswählen.']);
+            }
             $ownerId = (int) $unit->property?->owner_id;
         } else {
             $d['unit_id'] = null;
@@ -281,6 +284,10 @@ class ApplicantController extends Controller
         if ($ownerId === 0) {
             $only = $this->visibleOwnerIds();
             $ownerId = count($only) === 1 ? $only[0] : 0;
+        }
+        // Ohne Wohnung und ohne Eigentümer gab es früher nur „404 Not Found“ (08.12.2026), jetzt ein Hinweis am Feld.
+        if ($ownerId === 0) {
+            throw ValidationException::withMessages(['owner_id' => 'Bitte eine Wohnung oder einen Eigentümer auswählen.']);
         }
         $this->assertOwnerAccess($ownerId);
         unset($d['owner_id']);
