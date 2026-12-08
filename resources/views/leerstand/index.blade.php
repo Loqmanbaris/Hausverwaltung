@@ -37,6 +37,10 @@ table.ls-table tbody tr td:first-child{border-left:4px solid var(--c)}
 .ls-tile b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .ls-tile strong{display:block;font-size:1.4rem;line-height:1.2;margin-top:.15rem;font-variant-numeric:tabular-nums}
 .ls-tile span{font-size:.9rem;color:var(--muted)}
+.ls-ad{display:inline-flex;align-items:center;gap:.3rem;margin-top:.35rem;padding:.3rem .6rem;border-radius:999px;font-size:.85rem;font-weight:600;text-decoration:none;background:var(--brand);color:#fff;white-space:nowrap}
+.ls-ad.has{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong)}
+.ls-ad i{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;background:#9aa3ad}
+.ls-ad i.on{background:#2e9e5b}
 </style>
 <div class="ls-tiles">
   @foreach ($tiles as $k => [$label, $n, $loss, $counts])
@@ -77,7 +81,9 @@ table.ls-table tbody tr td:first-child{border-left:4px solid var(--c)}
         @foreach ($d['rows'] as $r)
           @php($u = $r['unit'])
           <tr style="--c:{{ $col[$grp($u->usage_type)] ?? $col['wohnen'] }}">
-            <td data-label="Einheit"><a href="{{ route('properties.show', $u->property_id) }}">{{ $u->label }}</a><br><span class="sd-muted">{{ $u->property?->name }}</span></td>
+            <td data-label="Einheit"><a href="{{ route('properties.show', $u->property_id) }}">{{ $u->label }}</a><br><span class="sd-muted">{{ $u->property?->name }}</span>
+              @php($ad = $listings->get($u->id))
+              <br><a @class(['ls-ad', 'has' => $ad]) href="{{ route('listings.prepare', $u) }}">@if ($ad)<i @class(['on' => $ad->isOnline()])></i>Inserat {{ $ad->statusLabel() }} · posten @else Inserat vorbereiten @endif</a></td>
             <td data-label="Nutzung"><select name="nutzung[{{ $u->id }}]" aria-label="Nutzungsart für {{ $u->label }}" style="padding:.25rem .25rem .25rem .45rem;border:1px solid var(--line-strong);border-left:5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,var(--surface));border-radius:.4rem;font:inherit;font-size:.9rem;min-width:9.5rem">@foreach ($short as $k => $t)<option value="{{ $k }}" @selected(old('nutzung.'.$u->id, $u->usage_type) === $k)>{{ $t }}</option>@endforeach</select></td>
             <td data-label="Fläche" class="rt-num">@if ($r['area'] !== null){{ $qm($r['area']) }}@else<a class="rt-part" href="{{ route('units.edit', $u) }}">Fläche fehlt</a>@endif</td>
             <td data-label="Preis pro m²" class="rt-num"><input name="preis[{{ $u->id }}]" inputmode="decimal" aria-label="Preis pro m² für {{ $u->label }}" value="{{ old('preis.'.$u->id, $u->rent_per_sqm !== null ? number_format((float) $u->rent_per_sqm, 2, ',', '') : '') }}" placeholder="{{ $rate }}" style="width:5.5rem;padding:.3rem;border:1px solid var(--line-strong);border-radius:.4rem;font:inherit;text-align:right"> €</td>
@@ -111,7 +117,7 @@ table.ls-table tbody tr td:first-child{border-left:4px solid var(--c)}
     <p class="sd-muted" style="margin-top:0">Montage-Wohnungen (tageweise vermietet) und selbst genutzte Wohnungen. Zurückstellen über „ändern“ und Nutzungsart „Wohnen“.</p>
     <ul style="margin:0;padding-left:1.1rem">
       @foreach ($d['excluded'] as $u)
-        <li style="list-style:none;margin-left:-1.1rem"><span class="ls-dot" style="background:{{ $col[$grp($u->usage_type)] ?? $col['selbst'] }}"></span>{{ $u->label }}, {{ $u->property?->name }} <span class="sd-muted">· {{ $u->usageLabel() }}</span> · <a href="{{ route('units.edit', $u) }}">ändern</a></li>
+        <li style="list-style:none;margin-left:-1.1rem"><span class="ls-dot" style="background:{{ $col[$grp($u->usage_type)] ?? $col['selbst'] }}"></span>{{ $u->label }}, {{ $u->property?->name }} <span class="sd-muted">· {{ $u->usageLabel() }}</span> · <a href="{{ route('units.edit', $u) }}">ändern</a> · <a href="{{ route('listings.prepare', $u) }}">{{ $listings->has($u->id) ? 'Inserat posten' : 'Inserat vorbereiten' }}</a></li>
       @endforeach
     </ul>
   </div>

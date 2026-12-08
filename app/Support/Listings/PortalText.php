@@ -139,4 +139,38 @@ class PortalText
             'price' => $price === '' ? '' : Listings::num($price, 2),
         ];
     }
+    /**
+     * Text für Facebook (Marketplace „Zu vermieten“ und Gruppen). Marketplace hat kein eigenes Titelfeld bei Wohnungen,
+     * deshalb steht die Überschrift oben im Text. Preis = Gesamtmiete bzw. erster Montage-Preis.
+     *
+     * @return array{title: string, text: string, price: string}
+     */
+    public static function facebook(Listing $l): array
+    {
+        $ka = self::kleinanzeigen($l);
+        $lines = [];
+        foreach (self::facts($l) as $label => $value) {
+            if ($label !== 'Energieausweis' && $label !== 'Art') {
+                $lines[] = $label.': '.$value;
+            }
+        }
+        $blocks = [$l->title, implode("\n", $lines)];
+        if (trim((string) $l->description) !== '') {
+            $blocks[] = trim((string) $l->description);
+        }
+        if ($l->featureLabels() !== []) {
+            $blocks[] = 'Ausstattung: '.implode(', ', $l->featureLabels()).'.';
+        }
+        $energy = Listings::energyLine($l);
+        if ($energy !== '') {
+            $blocks[] = $energy;
+        }
+        $blocks[] = 'Mehr Fotos und Anfrage: '.route('public.listing', $l->slug);
+
+        return [
+            'title' => self::cut($l->title, 100),
+            'text' => self::cut(implode("\n\n", $blocks), 5000),
+            'price' => $ka['price'],
+        ];
+    }
 }

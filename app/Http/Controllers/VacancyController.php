@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ScopesOwners;
+use App\Models\Listing;
 use App\Models\Unit;
 use App\Support\Audit;
 use App\Support\Rent\Leerstand;
@@ -26,8 +27,15 @@ class VacancyController extends Controller
         $group = is_string($request->query('nutzung')) && isset(Leerstand::GROUPS[$request->query('nutzung')]) ? $request->query('nutzung') : null;
         $all = Leerstand::build($this->me(), $ownerId);
 
+        $d = Leerstand::filter($all, $group);
+        // Vorhandene Inserate je Einheit für den Knopf „Inserat vorbereiten“ (online vor Entwurf vor offline)
+        $unitIds = array_merge(array_map(fn ($r) => $r['unit']->id, $d['rows']), $d['excluded']->pluck('id')->all());
+        $listings = $unitIds === [] ? collect() : Listing::visibleTo($this->me())->whereIn('unit_id', $unitIds)
+            ->orderByRaw("field(status, 'online', 'entwurf', 'offline')")->orderByDesc('updated_at')->get()->unique('unit_id')->keyBy('unit_id');
+
         return view('leerstand.index', [
-            'd' => Leerstand::filter($all, $group),
+            'd' => $d,
+            'listings' => $listings,
             'tiles' => Leerstand::tiles($all),
             'group' => $group,
             'owners' => $this->visibleOwners()->get(['owners.id', 'owners.name']),
