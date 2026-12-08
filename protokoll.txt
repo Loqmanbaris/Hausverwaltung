@@ -1,22 +1,19 @@
-Ergebnis: OK (08.12.2026 13:57)
+Ergebnis: OK (08.12.2026 14:07)
 Server:  /var/www/hausverwaltung
 Zweig:   main
-Ziel:    0a8ab88 Merge pull request #47 from Loqmanbaris/claude/project-thread-qna3n2
+Ziel:    c60c837 Merge pull request #48 from Loqmanbaris/claude/project-thread-qna3n2
 
-=================== 08.12.2026 13:57:03 ===================
+=================== 08.12.2026 14:07:04 ===================
 Zweig: main
 Hole Stand von GitHub ...
 Warning: Identity file /home/hausverwaltung/.ssh/github_hausverwaltung not accessible: No such file or directory.
 
 Neu auf GitHub:
-  - Merge pull request #47 from Loqmanbaris/claude/project-thread-qna3n2
-  - Merge branch 'main' of https://github.com/Loqmanbaris/Hausverwaltung into claude/project-thread-qna3n2
-  - Soll-Übersicht als eigene Seite, Monatsübersicht wieder nur laut Umsätzen
-  - Merge pull request #46 from Loqmanbaris/claude/project-thread-rljekz
-  - Knopf „Inserat vorbereiten“ im Wohnungsstatus: Webseite, Fotos, Kleinanzeigen und Facebook auf einer Seite
+  - Merge pull request #48 from Loqmanbaris/claude/project-thread-qna3n2
+  - Soll-Übersicht: Trägt sich das Haus? Ampel je Haus, Darlehen direkt eintragen, laufende Kosten
 
 Sicherung der Datenbank ...
-Sicherung erstellt: sicherung-2026-12-08-1357.bkp (53,8 MB, 97 Tabellen, 2152 Zeilen)
+Sicherung erstellt: sicherung-2026-12-08-1407.bkp (53,8 MB, 97 Tabellen, 2153 Zeilen)
 
 Wartungsmodus an ...
 Code übernehmen ...
@@ -77,4 +74,4 @@ Selbsttests ...
   OK      zinsen:selbsttest
   OK      zweifaktor:selbsttest
 
-FERTIG: Neuer Stand 0a8ab88 – Merge pull request #47 from Loqmanbaris/claude/project-thread-qna3n2 ist online.
+FERTIG: Neuer Stand c60c837 – Merge pull request #48 from Loqmanbaris/claude/project-thread-qna3n2 ist online.
