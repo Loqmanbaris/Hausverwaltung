@@ -173,8 +173,15 @@ class LoanController extends Controller
         $loan = Loan::create($this->validated($request) + ['created_by' => $this->me()->id]);
         Audit::log('loan.created', $loan, 'Darlehen angelegt: '.$loan->name);
         $n = LoanMatcher::autoAssign((int) $loan->owner_id);
+        $msg = 'Darlehen „'.$loan->name.'“ angelegt.'.($n > 0 ? ' '.$n.' Abbuchung(en) aus den Kontoauszügen wurden zugeordnet.' : '');
 
-        return redirect()->route('loans.show', $loan)->with('status', 'Darlehen angelegt.'.($n > 0 ? ' '.$n.' Abbuchung(en) aus den Kontoauszügen wurden zugeordnet.' : ''));
+        // Aus dem Pop-up: zurück auf die Seite, von der es kam (nur Adressen dieser Anwendung)
+        $back = (string) $request->input('zurueck', '');
+        if ($back !== '' && str_starts_with($back, url('/').'/') && ! str_contains(substr($back, strlen(url('/'))), '//')) {
+            return redirect()->to($back)->with('status', $msg);
+        }
+
+        return redirect()->route('loans.show', $loan)->with('status', $msg);
     }
 
     public function show(Loan $loan)

@@ -13,7 +13,7 @@
   <h1>Finanzierung</h1>
   <div class="sd-actions">
     <form method="POST" action="{{ route('finance.match') }}" style="display:inline">@csrf<button class="sd-btn sec" type="submit">Kontoauszüge abgleichen</button></form>
-    <a class="sd-btn" href="{{ route('loans.create') }}">Darlehen anlegen</a>
+    <a class="sd-btn" data-loan-new data-objekt="" href="{{ route('loans.create') }}">Darlehen anlegen</a>
   </div>
 </div>
 
@@ -71,7 +71,7 @@
 <div class="sd-card">
   <h2>Darlehen</h2>
   @if ($loans->isEmpty())
-    <p class="sd-muted" style="margin:0">Noch kein Darlehen angelegt. <a href="{{ route('loans.create') }}">Jetzt anlegen</a></p>
+    <p class="sd-muted" style="margin:0">Noch kein Darlehen angelegt. <a data-loan-new data-objekt="" href="{{ route('loans.create') }}">Jetzt anlegen</a></p>
   @else
     <div class="sd-table-wrap">
       <table class="fi-table">
@@ -95,4 +95,5 @@
     </div>
   @endif
 </div>
+@include('finance.loan-dialog')
 @endsection
