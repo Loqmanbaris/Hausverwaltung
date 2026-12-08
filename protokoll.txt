@@ -1,19 +1,19 @@
-Ergebnis: OK (08.12.2026 13:22)
+Ergebnis: OK (08.12.2026 13:27)
 Server:  /var/www/hausverwaltung
 Zweig:   main
-Ziel:    64becab Merge pull request #40 from Loqmanbaris/claude/project-thread-f68qci
+Ziel:    32beff5 Merge pull request #41 from Loqmanbaris/claude/project-thread-qna3n2
 
-=================== 08.12.2026 13:22:03 ===================
+=================== 08.12.2026 13:27:03 ===================
 Zweig: main
 Hole Stand von GitHub ...
 Warning: Identity file /home/hausverwaltung/.ssh/github_hausverwaltung not accessible: No such file or directory.
 
 Neu auf GitHub:
-  - Merge pull request #40 from Loqmanbaris/claude/project-thread-f68qci
-  - Leerstand: Kacheln zum Filtern nach Nutzungsart
+  - Merge pull request #41 from Loqmanbaris/claude/project-thread-qna3n2
+  - Monatsübersicht: Mieteinnahmen gegen Darlehensraten, Spalte Darlehen, Link Finanzierung
 
 Sicherung der Datenbank ...
-Sicherung erstellt: sicherung-2026-12-08-1322.bkp (53,8 MB, 97 Tabellen, 2145 Zeilen)
+Sicherung erstellt: sicherung-2026-12-08-1327.bkp (53,8 MB, 97 Tabellen, 2146 Zeilen)
 
 Wartungsmodus an ...
 Code übernehmen ...
@@ -74,4 +74,4 @@ Selbsttests ...
   OK      zinsen:selbsttest
   OK      zweifaktor:selbsttest
 
-FERTIG: Neuer Stand 64becab – Merge pull request #40 from Loqmanbaris/claude/project-thread-f68qci ist online.
+FERTIG: Neuer Stand 32beff5 – Merge pull request #41 from Loqmanbaris/claude/project-thread-qna3n2 ist online.
