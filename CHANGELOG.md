@@ -2,6 +2,9 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Wohnungsstatus farbig
+Jede Nutzungsart hat eine eigene Farbe (Wohnen türkis, Gewerbe violett, Montage gelb-braun, Selbstnutzung grün, Alle orange): Kacheln, Summenstreifen, Streifen links an jeder Zeile und an der Auswahl „Nutzung“. Fehlende Miete in Rot. Nur Aussehen, keine Migration.
+
 ## Menü: „Leerstand“ heißt jetzt „Wohnungsstatus“
 Menüpunkt und Seitentitel umbenannt (Wunsch Inhaber). Adresse /leerstand bleibt. Keine Migration.
 
