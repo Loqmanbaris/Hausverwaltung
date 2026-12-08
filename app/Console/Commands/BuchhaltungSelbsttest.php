@@ -2,7 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Lease;
+use App\Models\LeaseRent;
+use App\Models\Loan;
 use App\Support\Finance\Monatsuebersicht;
+use App\Support\Finance\SollPlan;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +28,19 @@ class BuchhaltungSelbsttest extends Command
             ['month' => 2, 'amount' => '200.00', 'rent' => 500.0],                          // zu viel zugeordnet wird gekappt
             ['month' => 13, 'amount' => '999.00'],                                          // ungültig, wird übersprungen
         ]);
+        $l1 = new Lease(['start_date' => '2025-01-01', 'due_day' => 3, 'vat_rate' => 0]);
+        $l1->setRelation('rents', collect([
+            new LeaseRent(['valid_from' => '2025-01-01', 'rent_cold' => 800, 'prepay_operating' => 150]),
+            new LeaseRent(['valid_from' => '2026-07-01', 'rent_cold' => 850, 'prepay_operating' => 150]),
+        ]));
+        $l1->setRelation('unit', null);
+        $l2 = new Lease(['start_date' => '2026-03-16', 'due_day' => 3, 'vat_rate' => 0]);
+        $l2->setRelation('rents', collect([new LeaseRent(['valid_from' => '2026-03-16', 'rent_cold' => 620])]));
+        $l2->setRelation('unit', null);
+        $loan = new Loan(['kind' => 'annuitaet', 'principal' => 100000, 'interest_rate' => 0, 'installment' => 500, 'interval_months' => 1, 'first_payment_on' => '2026-01-15', 'status' => 'aktiv']);
+        $loan->setRelation('events', collect());
+        $loan->setRelation('property', null);
+        $soll = SollPlan::compute([$l1, $l2], [$loan], 2026, '2026-12-08');
         $j = $r['months'][1];
         $f = $r['months'][2];
         $t = $r['total'];
@@ -34,6 +51,9 @@ class BuchhaltungSelbsttest extends Command
             'Februar: Teil ohne Beleg, Zuordnung gekappt' => $f['out_beleg'] === 20.0 && $f['out_sonst'] === 30.0 && $f['in_miete'] === 200.0 && $f['in_sonst'] === 0.0,
             'Jahressumme' => $t['in'] === 1900.0 && $t['out'] === 1339.9 && $t['saldo'] === 560.1 && $t['count'] === 6.0,
             'Leere Monate' => $r['months'][12]['in'] === 0.0 && count($r['months']) === 12,
+            'Soll: Miete 17.600 (Erhöhung Juli, Einzug 16.03. anteilig)' => $soll['total']['gesamt'] === 17600.0 && $soll['months'][3]['miete'] === 1120.0 && $soll['months'][7]['gesamt'] === 1620.0,
+            'Soll: Bank 6.000, bleibt 11.600' => $soll['total']['bank'] === 6000.0 && $soll['total']['bleibt'] === 11600.0 && $soll['months'][1]['bank'] === 500.0,
+            'Soll: Dezember 1.620 Miete, 500 Bank, 2 Verträge' => $soll['now']['gesamt'] === 1620.0 && $soll['now']['bank'] === 500.0 && $soll['objects'][0]['units'] === 2,
             'Seite und Ansicht' => Route::has('accounting.overview') && view()->exists('accounting.overview'),
         ];
         $this->line('Selbsttest Buchhaltung (Monatsübersicht)');

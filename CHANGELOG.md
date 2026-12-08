@@ -2,6 +2,11 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Monatsübersicht: Soll laut Verträgen und Darlehen
+1. Neuer Bereich oben: Miete laut Mietverträgen und Raten laut Darlehen, für den aktuellen Monat und das ganze Jahr, mit „Bleibt“ und Anteil an die Bank – unabhängig von Kontoumsätzen.
+2. Tabelle je Objekt und aufklappbar alle Monate (Kaltmiete, NK-Vorauszahlung, Zinsen/Tilgung) mit Vergleich zum Konto.
+3. Selbsttest `buchhaltung:selbsttest` prüft die Soll-Rechnung. Keine Migration.
+
 ## Menü: „Leerstand“ heißt jetzt „Wohnungsstatus“
 Menüpunkt und Seitentitel umbenannt (Wunsch Inhaber). Adresse /leerstand bleibt. Keine Migration.
 

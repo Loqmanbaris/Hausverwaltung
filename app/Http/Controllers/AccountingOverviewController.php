@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\ScopesOwners;
 use App\Models\OwnerBankAccount;
 use App\Support\Finance\Monatsuebersicht;
+use App\Support\Finance\SollPlan;
 use App\Support\Rechnung\Zahlungen;
 use Illuminate\Http\Request;
 
@@ -31,6 +32,7 @@ class AccountingOverviewController extends Controller
 
         return view('accounting.overview', [
             'd' => Monatsuebersicht::build($ownerIds, $year, $accountId ?: null),
+            'soll' => SollPlan::build($ownerIds, $year),
             'year' => $year, 'accounts' => $accounts, 'accountId' => $accountId,
             'openSum' => round((float) $openInvoices->sum(fn ($i) => $i->openAmount()), 2), 'openCount' => $openInvoices->count(),
             'isAdmin' => $this->me()->isAdmin(),
