@@ -1,19 +1,22 @@
-Ergebnis: OK (08.12.2026 13:32)
+Ergebnis: OK (08.12.2026 13:42)
 Server:  /var/www/hausverwaltung
 Zweig:   main
-Ziel:    e3e1fdf Merge pull request #42 from Loqmanbaris/claude/project-thread-f68qci
+Ziel:    a1c2c55 Merge pull request #44 from Loqmanbaris/claude/project-thread-qna3n2
 
-=================== 08.12.2026 13:32:04 ===================
+=================== 08.12.2026 13:42:03 ===================
 Zweig: main
 Hole Stand von GitHub ...
 Warning: Identity file /home/hausverwaltung/.ssh/github_hausverwaltung not accessible: No such file or directory.
 
 Neu auf GitHub:
-  - Merge pull request #42 from Loqmanbaris/claude/project-thread-f68qci
-  - Menü: Leerstand heißt jetzt Wohnungsstatus
+  - Merge pull request #44 from Loqmanbaris/claude/project-thread-qna3n2
+  - Merge branch 'main' of https://github.com/Loqmanbaris/Hausverwaltung into claude/project-thread-qna3n2
+  - Monatsübersicht: Soll-Miete laut Verträgen gegen Raten laut Darlehen
+  - Merge pull request #43 from Loqmanbaris/claude/project-thread-f68qci
+  - Wohnungsstatus: Farben je Nutzungsart
 
 Sicherung der Datenbank ...
-Sicherung erstellt: sicherung-2026-12-08-1332.bkp (53,8 MB, 97 Tabellen, 2147 Zeilen)
+Sicherung erstellt: sicherung-2026-12-08-1342.bkp (53,8 MB, 97 Tabellen, 2148 Zeilen)
 
 Wartungsmodus an ...
 Code übernehmen ...
@@ -74,4 +77,4 @@ Selbsttests ...
   OK      zinsen:selbsttest
   OK      zweifaktor:selbsttest
 
-FERTIG: Neuer Stand e3e1fdf – Merge pull request #42 from Loqmanbaris/claude/project-thread-f68qci ist online.
+FERTIG: Neuer Stand a1c2c55 – Merge pull request #44 from Loqmanbaris/claude/project-thread-qna3n2 ist online.
