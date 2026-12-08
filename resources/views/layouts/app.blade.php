@@ -5,7 +5,7 @@
 <link rel="icon" type="image/png" href="/app-icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#202c34">
+<meta name="theme-color" content="#ffffff">
 <script>
 /* Hell/Dunkel (02.11.2026): Wahl je Gerät im Profilmenü, „auto“ folgt der Einstellung des Geräts */
 (function(){var t='auto';try{t=localStorage.getItem('hvTheme')||'auto';}catch(e){}
@@ -135,7 +135,7 @@ html[data-theme-pref=light] .pm-theme [data-t=light],html[data-theme-pref=dark] 
 <div class="shell">
   <aside class="sb" id="sb" aria-label="Navigation">
     <button class="menu-btn sb-close" type="button" onclick="document.body.classList.remove('nav-open')">Schließen ✕</button>
-    <a class="sb-brand" href="{{ route('dashboard') }}">@if ($logo)<img src="{{ $logo->url() }}" alt="{{ config('app.name') }}">@else @include('partials.logo-mark', ['lmHouse' => '#fff', 'lmAccent' => 'var(--brand)', 'lmSize' => 32])<span>{{ config('app.name') }}</span>@endif</a>
+    <a class="sb-brand" href="{{ route('dashboard') }}">@if ($logo)<img src="{{ $logo->url() }}" alt="{{ config('app.name') }}">@else @include('partials.logo-mark', ['lmHouse' => 'var(--ink)', 'lmAccent' => 'var(--brand)', 'lmSize' => 32])<span>{{ config('app.name') }}</span>@endif</a>
     <nav>@include('partials.nav-main')</nav>
     <div class="sb-foot"><a href="{{ route('profile.settings') }}">Einstellungen</a><br><a href="{{ route('home') }}" target="_blank" rel="noopener">Webseite ansehen ↗</a></div>
   </aside>
@@ -178,7 +178,7 @@ html[data-theme-pref=light] .pm-theme [data-t=light],html[data-theme-pref=dark] 
       @endif
       @yield('content')
     </main>
-    {{-- Gestaltung „Portal-Stil, aufgeräumt“ nach den Seiten-Stilen laden, damit sie überall gilt --}}
+    {{-- Gestaltung (Design A „Hell und ruhig“) nach den Seiten-Stilen laden, damit sie überall gilt --}}
     @include('partials.design')
   </div>
 </div>

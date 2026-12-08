@@ -2,6 +2,12 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Design A „Hell und ruhig“ für alle Seiten
+1. Seitenmenü und Kopfleiste weiß statt anthrazit, aktiver Menüpunkt zart orange hinterlegt.
+2. Hauptknöpfe in Orange, Karten mit feinem Rahmen ohne Schatten, ruhigere Tabellenköpfe.
+3. Stand (bezahlt, überfällig, offen) als farbiges Etikett; Summen als einzelne Kacheln mit grünem Fortschrittsbalken.
+4. Nutzungsfarben im Wohnungsstatus, dunkler Modus und Handyansicht bleiben. Keine Migration.
+
 ## Soll-Übersicht als eigene Seite
 1. Monatsübersicht zeigt wieder nur die Zahlen laut Umsätzen.
 2. Neuer Menüpunkt Buchhaltung → Soll-Übersicht (/buchhaltung/soll): Miete laut Verträgen gegen Raten laut Darlehen, je Monat, Jahr und Objekt, Umsätze nur als Vergleich.

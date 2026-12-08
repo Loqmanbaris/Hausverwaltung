@@ -1,94 +1,111 @@
-{{-- Design „Portal-Stil, aufgeräumt“ (03.12.2026, Wahl Inhaber aus drei Vorschlägen).
+{{-- Design A „Hell und ruhig“ (08.12.2026, Wahl Inhaber; vorher B „Portal-Stil“ vom 03.12.2026).
+     Weißes Seitenmenü, viel Luft, Orange als einziger Akzent, Stand als farbiges Etikett, Summen als einzelne Kacheln.
      Nur Aussehen: wird im Layout nach allen anderen Stilen geladen und überschreibt sie. Funktionen, Menü und Abläufe bleiben. --}}
 <style>
-:root{--paper:#eef0f3;--primary:#202c34;--primary-hover:#111a20;--line:#e3e7ec;--line-strong:#cfd5dc;--muted:#5d6773;--surface-2:#f6f7f9;--radius:10px;
-  --st-ok:#1e8e5a;--st-late:#d64545;--st-part:#e0a100;--st-soon:#9aa3ad}
-html[data-theme=dark]{--paper:#0f141a;--primary:#e6e9ee;--primary-hover:#ffffff;--st-ok:#4ade80;--st-late:#f87171;--st-part:#f5c26b;--st-soon:#6b7684}
+:root{--paper:#fafafb;--line:#eceef1;--line-strong:#dfe2e6;--muted:#6b7280;--surface-2:#f4f5f7;--radius:14px;
+  --primary:var(--brand);--primary-hover:color-mix(in srgb,var(--brand) 85%,#000);--on-primary:#fff;
+  --st-ok:#067647;--st-late:#b42318;--st-part:#8a5300}
+html[data-theme=dark]{--paper:#0f141a;--line:#2a3440;--line-strong:#3a4654;--surface-2:#1f2832;
+  --primary:var(--brand);--primary-hover:color-mix(in srgb,var(--brand) 80%,#fff);--on-primary:#fff;
+  --st-ok:#4ade80;--st-late:#f87171;--st-part:#f5c26b}
 body{background:var(--paper);font-family:"Roboto",system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif}
 
-/* Kopfleiste hell, Menü bleibt anthrazit wie im Portal */
+/* Seitenmenü weiß mit feiner Linie, aktiver Punkt zart orange hinterlegt */
+.sb{background:var(--surface);color:var(--ink);border-right:1px solid var(--line);scrollbar-color:var(--line-strong) transparent}
+.sb-brand,.sb-brand:hover{color:var(--ink);border-bottom-color:var(--line)}
+.sb-brand img{background:transparent;padding:0}
+.sb-title{color:var(--muted)}
+.sb-fold{border-top-color:var(--line)}
+.sb-fold>summary.sb-title{color:var(--muted);font-size:11.5px;letter-spacing:.08em;padding-left:.7rem}
+.sb-fold>summary.sb-title::before{display:none}
+.sb-fold>summary.sb-title::after{color:var(--muted)}
+.sb-fold>summary:hover,.sb-fold>summary.sb-title:hover{background:var(--surface-2);color:var(--ink)}
+.sb-fold[open]>summary,.sb-fold[open]>summary.sb-title,.sb-fold[data-on]>summary{color:var(--ink)}
+.sb-fold>.sb-link{margin-left:0;padding-left:.7rem}
+.sb-link{color:color-mix(in srgb,var(--ink) 82%,var(--surface))}
+.sb-link:hover{background:var(--surface-2);color:var(--ink)}
+.sb-ic{color:var(--muted)}
+.sb-link.on{background:var(--brand-soft);color:color-mix(in srgb,var(--brand) 85%,#000);font-weight:600;box-shadow:none}
+html[data-theme=dark] .sb-link.on{color:color-mix(in srgb,var(--brand) 55%,#fff)}
+.sb-link.on .sb-ic{color:var(--brand)}
+.sb-link.on .sb-badge{background:var(--brand);color:#fff}
+.sb-foot{border-top-color:var(--line);color:var(--muted)}
+.sb-foot a{color:var(--muted)}
+.sb-foot a:hover{color:var(--ink)}
+.sb .menu-btn{border-color:var(--line-strong);background:var(--surface);color:var(--ink)}
+
+/* Kopfleiste weiß */
 .topbar{background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line)}
-.topsearch input{background:var(--surface-2);border:1px solid var(--line);color:var(--ink)}
+.topsearch input{background:var(--surface-2);border:1px solid transparent;color:var(--ink)}
 .topsearch input::placeholder{color:var(--muted)}
 .topsearch input:focus{background:var(--surface);border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 15%,transparent)}
 .usermenu .who{color:var(--ink)}
-.usermenu .av{background:var(--hv-dark)}
-html[data-theme=dark] .usermenu .av{background:var(--brand)}
+.usermenu .av{background:var(--brand)}
 .pm>summary:hover,.pm[open]>summary{background:var(--surface-2)}
 .pm-caret{color:var(--muted)}
 .pm-dot{border-color:var(--surface)}
 .topbar .menu-btn:not(.sb-close){border-color:var(--line-strong);background:var(--surface);color:var(--ink)}
-.sb-link.on{background:var(--brand);box-shadow:none;font-weight:500}
-.sb-fold>summary.sb-title{font-size:11.5px;letter-spacing:.08em}
 
 /* Seitenkopf */
 .container{padding-top:1.6rem}
-h1{font-size:1.6rem;letter-spacing:-.015em}
+h1{font-size:1.6rem;letter-spacing:-.02em}
 .sd-head{margin-bottom:1.1rem}
 
-/* Knöpfe */
+/* Knöpfe: Hauptknopf orange, sonst weiß mit feinem Rahmen */
 .btn,.sd-btn{border-radius:9px;font-weight:600;transition:background .12s,border-color .12s,box-shadow .12s}
 .btn.primary,.sd-btn:not(.sec):not(.danger){background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
 .btn.primary:hover,.sd-btn:not(.sec):not(.danger):hover{background:var(--primary-hover);border-color:var(--primary-hover);color:var(--on-primary)}
 .btn:not(.primary):not(.danger),.sd-btn.sec{background:var(--surface);border-color:var(--line-strong);color:var(--ink)}
-.btn:not(.primary):not(.danger):hover,.sd-btn.sec:hover{border-color:var(--muted);box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.btn:not(.primary):not(.danger):hover,.sd-btn.sec:hover{border-color:var(--muted);box-shadow:0 1px 3px rgba(15,23,42,.06)}
 
 /* Eingabefelder */
 input[type=text],input[type=email],input[type=password],input[type=tel],input[type=number],input[type=date],input[type=month],input[type=search],select,textarea{border-color:var(--line-strong);border-radius:9px}
 
-/* Karten: weiß, feiner Rahmen, kaum Schatten */
-.panel,.sd-card,.card,.table-wrap{border:1px solid var(--line);border-radius:var(--radius)!important;box-shadow:0 1px 2px rgba(15,23,42,.04)!important}
+/* Karten: weiß, feiner Rahmen, ohne Schatten */
+.panel,.sd-card,.card,.table-wrap{border:1px solid var(--line);border-radius:var(--radius)!important;box-shadow:none!important}
 .tile{border-radius:var(--radius)}
 a.tile:hover{border-color:var(--brand)}
 
-/* Tabellen: Kopf grau hinterlegt, Großbuchstaben, ruhige Linien */
-th,table.sd th{background:var(--surface-2);color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding-top:.65rem;padding-bottom:.65rem}
-table.sd th,table.sd td,th,td{border-bottom-color:var(--line)}
+/* Tabellen: ruhiger Kopf in Grau, feine Linien */
+th,table.sd th{background:transparent;color:#8a919c;font-size:12.5px;font-weight:600;text-transform:none;letter-spacing:0;padding-top:.65rem;padding-bottom:.65rem}
+html[data-theme=dark] th,html[data-theme=dark] table.sd th{color:var(--muted)}
+th,table.sd th{border-bottom-color:var(--line)}
+table.sd td,td{border-bottom-color:color-mix(in srgb,var(--line) 70%,var(--surface))}
 table.sd td{vertical-align:middle}
-table.sd tbody tr:hover td,.table-wrap tbody tr:hover td{background:color-mix(in srgb,var(--surface-2) 70%,var(--surface))}
+table.sd tbody tr:hover td,.table-wrap tbody tr:hover td{background:color-mix(in srgb,var(--surface-2) 60%,var(--surface))}
 .sd-card>.sd-table-wrap:first-child,.sd-card>.sd-table-wrap:last-child{margin-left:-1.2rem;margin-right:-1.2rem}
 .sd-card>.sd-table-wrap table.sd th:first-child,.sd-card>.sd-table-wrap table.sd td:first-child{padding-left:1.2rem}
 .sd-card>.sd-table-wrap table.sd th:last-child,.sd-card>.sd-table-wrap table.sd td:last-child{padding-right:1.2rem}
 .sd-card>.sd-table-wrap:last-child{margin-bottom:-1.1rem}
 
 /* Tabellen ohne Karte direkt auf der Seite bekommen selbst eine weiße Karte */
-.container>.sd-table-wrap,.container>.table-wrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 1px 2px rgba(15,23,42,.04);margin-bottom:1rem}
+.container>.sd-table-wrap,.container>.table-wrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:1rem}
 .container>.sd-table-wrap table.sd tr:last-child td{border-bottom:0}
 
-/* Status: farbiger Punkt vor dem Wort */
-.rt-ok,.rt-late,.rt-part,.status-ok,.status-off,.status-wait,.st-dot{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;white-space:nowrap}
-.rt-ok::before,.rt-late::before,.rt-part::before,.status-ok::before,.status-off::before,.status-wait::before,.st-dot::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:currentColor;flex:none}
+/* Stand als farbiges Etikett (bezahlt grün, überfällig rot, offen gelb); als Zahl oder Satz nur farbige Schrift */
 .rt-ok,.status-ok{color:var(--st-ok)}
 .rt-late,.status-off{color:var(--st-late)}
-html:not([data-theme=dark]) .rt-late,html:not([data-theme=dark]) .status-off{color:#c03030}
-.rt-part,.status-wait{color:var(--brass)}
-.sd-badge{border-radius:6px;padding:.1rem .5rem;font-size:.78rem;border:1px solid var(--line)}
-.sd-badge.rt-ok,.sd-badge.rt-late{background:transparent}
-strong.rt-ok::before,strong.rt-late::before,strong.rt-part::before{display:none}
+.rt-part,.status-wait{color:var(--st-part)}
+span.rt-ok,span.rt-late,span.rt-part,span.status-ok,span.status-off,span.status-wait,span.st-dot,.sd-badge{display:inline-block;padding:.12rem .6rem;border-radius:99px;font-size:.8rem;font-weight:600;line-height:1.45;border:0}
+span.rt-ok,span.status-ok{background:var(--ok-bg)}
+span.rt-late,span.status-off{background:var(--danger-bg)}
+span.rt-part,span.status-wait{background:var(--brass-bg)}
+span.st-dot{background:var(--surface-2)}
+.sd-badge:not(.rt-ok):not(.rt-late):not(.rt-part){background:var(--surface-2);color:color-mix(in srgb,var(--ink) 75%,var(--surface))}
+strong.rt-ok,strong.rt-late,strong.rt-part,td.rt-ok,td.rt-late,td.rt-part,p.rt-ok,p.rt-late,p.rt-part{background:none;padding:0}
 
-/* Summen als ein Streifen: Bezeichnung oben, Zahl darunter, Trennlinien dazwischen */
-.rt-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:.95rem 0 .9rem;box-shadow:0 1px 2px rgba(15,23,42,.04)}
-.rt-stat{background:none;border:0;border-left:1px solid var(--line);border-radius:0;padding:.1rem 1.2rem;display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:.2rem}
-.rt-stat:first-child{border-left:0}
-.rt-stat span{text-transform:uppercase;letter-spacing:.06em;font-size:11px;font-weight:700;color:var(--muted)}
-.rt-stat strong{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
-.rt-stat strong.rt-ok,.rt-stat strong.rt-late,.rt-stat strong.rt-part{display:block}
-.rt-stat strong.rt-ok{color:var(--st-ok)}
-.rt-stat strong.rt-late{color:var(--st-late)}
-.rt-stat strong.rt-part{color:var(--brass)}
-html:not([data-theme=dark]) .rt-stat strong.rt-late{color:#c03030}
-.rt-bar{grid-column:1/-1;margin:.85rem 1.2rem 0;height:8px;border-radius:99px;overflow:hidden;display:flex;background:var(--surface-2)}
+/* Summen als einzelne weiße Kacheln: Zahl groß oben, Bezeichnung darunter */
+.rt-stats{display:flex;flex-wrap:wrap;gap:.8rem;background:none;border:0;padding:0;box-shadow:none}
+.rt-stat{flex:1 1 10rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:1rem 1.15rem;display:flex;flex-direction:column;gap:.15rem}
+.rt-stat span{text-transform:none;letter-spacing:0;font-size:.86rem;font-weight:400;color:var(--muted)}
+.rt-stat strong{display:block;font-size:1.5rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.rt-bar{flex:1 1 100%;margin:0;height:6px;border-radius:99px;overflow:hidden;display:flex;background:var(--surface-2)}
 .rt-bar i{display:block;height:100%}
 .rt-bar .ok{background:var(--st-ok)}
-.rt-bar .late{background:var(--st-late)}
+.rt-bar .late{background:transparent}
 
-/* Mieteingang: dunkle Zeile je Eigentümer, Farblinie links je Stand */
-table.sd tr.rt-owner td{background:var(--hv-dark)!important;color:#fff;font-weight:500;font-size:.88rem;letter-spacing:.02em;padding-top:.45rem;padding-bottom:.45rem;border-bottom:0}
-table.sd tr[class*="rt-row-"] td:first-child{border-left:4px solid transparent}
-table.sd tr.rt-row-ok td:first-child{border-left-color:var(--st-ok)}
-table.sd tr.rt-row-late td:first-child{border-left-color:var(--st-late)}
-table.sd tr.rt-row-part td:first-child{border-left-color:var(--st-part)}
-table.sd tr.rt-row-soon td:first-child{border-left-color:var(--st-soon)}
+/* Mieteingang: Eigentümer als ruhige Zwischenzeile */
+table.sd tr.rt-owner td{background:var(--surface-2)!important;color:var(--ink);font-weight:700;font-size:.88rem;padding-top:.55rem;padding-bottom:.55rem;border-bottom:0}
 .rt-sum td{background:var(--surface-2)}
 
 /* E-Mails in den Farben der Hausverwaltung statt Outlook-Blau (Wunsch Inhaber 03.12.2026); Schrift wie im übrigen CRM */
@@ -96,21 +113,14 @@ table.sd tr.rt-row-soon td:first-child{border-left-color:var(--st-soon)}
 html[data-theme=dark] .ml{--ol-blue:color-mix(in srgb,var(--brand) 70%,#fff);--ol-blue-h:color-mix(in srgb,var(--brand) 55%,#fff);--ol-sel:color-mix(in srgb,var(--brand) 18%,#1f1f1f);--ol-sel-b:color-mix(in srgb,var(--brand) 40%,#1f1f1f)}
 .ml .pf-avatar,.pf-vs .pf-avatar{background:var(--av,var(--brand))}
 .ml-file:hover{border-color:var(--brand)}
-.ml-fic{background:var(--hv-dark)}
+.ml-fic{background:var(--brand)}
 
 @@media (max-width:700px){
-  .rt-stats{grid-template-columns:minmax(0,1fr);padding:.5rem 0 .8rem}
-  .rt-stat{border-left:0;border-top:1px solid var(--line);padding:.55rem 1rem}
-  .rt-stat:first-child{border-top:0}
-  .rt-bar{margin:.6rem 1rem 0}
+  .rt-stats{gap:.6rem}
+  .rt-stat{flex-basis:40%;padding:.75rem .9rem}
+  .rt-stat strong{font-size:1.25rem}
   table.rt-stack tr.rt-owner{padding:0}
   table.rt-stack tr.rt-owner td{padding:.45rem .8rem}
-  table.rt-stack tr[class*="rt-row-"]{border-left:4px solid transparent;padding-left:.4rem}
-  table.rt-stack tr[class*="rt-row-"] td:first-child{border-left:0}
-  table.rt-stack tr.rt-row-ok{border-left-color:var(--st-ok)}
-  table.rt-stack tr.rt-row-late{border-left-color:var(--st-late)}
-  table.rt-stack tr.rt-row-part{border-left-color:var(--st-part)}
-  table.rt-stack tr.rt-row-soon{border-left-color:var(--st-soon)}
 }
 
 /* Handyansicht (08.12.2026) */
