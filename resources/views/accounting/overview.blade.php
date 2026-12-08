@@ -42,7 +42,7 @@ tr.bo-future td{color:var(--muted)}
 
 <div class="sd-head">
   <h1>Buchhaltung {{ $year }}</h1>
-  <div class="sd-actions"><a class="sd-btn sec" href="{{ route('bank.list', ['zeitraum' => (string) $year]) }}">Umsätze {{ $year }}</a>@if ($isAdmin) <a class="sd-btn" href="{{ route('invoices.create') }}">Neue Rechnung</a>@endif</div>
+  <div class="sd-actions"><a class="sd-btn sec" href="{{ route('bank.list', ['zeitraum' => (string) $year]) }}">Umsätze {{ $year }}</a> <a class="sd-btn sec" href="{{ route('finance.index', ['jahr' => $year]) }}">Finanzierung</a>@if ($isAdmin) <a class="sd-btn" href="{{ route('invoices.create') }}">Neue Rechnung</a>@endif</div>
 </div>
 
 <form class="bo-filter" method="GET" action="{{ route('accounting.overview') }}">
@@ -63,6 +63,13 @@ tr.bo-future td{color:var(--muted)}
   @if ($isAdmin)
     <a class="rt-stat" href="{{ route('invoices.index', ['stand' => 'offen']) }}" style="text-decoration:none;color:inherit"><strong>{{ $eur0($openSum) }}</strong><span>Offene Rechnungen · {{ $openCount }}</span></a>
   @endif
+</div>
+
+<div class="rt-stats" style="margin:0 0 1rem">
+  <div class="rt-stat"><strong class="rt-ok">{{ $eur0($t['in_miete']) }}</strong><span>Mieteinnahmen {{ $year }}</span></div>
+  <div class="rt-stat"><strong class="rt-late">{{ $eur0($t['out_darlehen']) }}</strong><span>Darlehensraten {{ $year }}</span></div>
+  <div class="rt-stat"><strong @class(['rt-late' => $t['in_miete'] - $t['out_darlehen'] < 0])>{{ $eur0($t['in_miete'] - $t['out_darlehen']) }}</strong><span>Miete nach Darlehen</span></div>
+  <div class="rt-stat"><strong>{{ $t['in_miete'] > 0 ? number_format($t['out_darlehen'] / $t['in_miete'] * 100, 0, ',', '.').' %' : '–' }}</strong><span>der Miete geht an die Bank</span></div>
 </div>
 
 <div class="sd-card">
@@ -92,7 +99,7 @@ tr.bo-future td{color:var(--muted)}
   <div class="sd-card">
     <h2 style="margin-top:0">Monate</h2>
     <div class="sd-table-wrap"><table class="sd">
-      <thead><tr><th>Monat</th><th class="bo-n">Mieten</th><th class="bo-n">Rechnungen</th><th class="bo-n">Sonstiges</th><th class="bo-n">Einnahmen</th><th class="bo-n">Ausgaben</th><th class="bo-n">Saldo</th></tr></thead>
+      <thead><tr><th>Monat</th><th class="bo-n">Mieten</th><th class="bo-n">Rechnungen</th><th class="bo-n">Sonstiges</th><th class="bo-n">Einnahmen</th><th class="bo-n">Darlehen</th><th class="bo-n">Ausgaben gesamt</th><th class="bo-n">Saldo</th></tr></thead>
       <tbody>
         @foreach ($m as $mi => $r)
           @continue($mi > $cur && $r['count'] <= 0)
@@ -102,6 +109,7 @@ tr.bo-future td{color:var(--muted)}
             <td class="bo-n">{{ $cell($r['in_rechnung']) }}</td>
             <td class="bo-n">{{ $cell($r['in_sonst']) }}</td>
             <td class="bo-n" style="color:var(--st-ok);font-weight:600">{{ $cell($r['in']) }}</td>
+            <td class="bo-n">{{ $r['out_darlehen'] > 0 ? '−'.$eur($r['out_darlehen']) : '–' }}</td>
             <td class="bo-n" style="color:var(--st-late)">{{ $r['out'] > 0 ? '−'.$eur($r['out']) : '–' }}</td>
             <td class="bo-n" style="font-weight:700;{{ $r['saldo'] < 0 ? 'color:var(--st-late)' : '' }}">{{ $r['count'] > 0 ? $eur($r['saldo']) : '–' }}</td>
           </tr>
@@ -112,6 +120,7 @@ tr.bo-future td{color:var(--muted)}
           <td class="bo-n"><strong>{{ $eur($t['in_rechnung']) }}</strong></td>
           <td class="bo-n"><strong>{{ $eur($t['in_sonst']) }}</strong></td>
           <td class="bo-n"><strong>{{ $eur($t['in']) }}</strong></td>
+          <td class="bo-n"><strong>{{ $t['out_darlehen'] > 0 ? '−'.$eur($t['out_darlehen']) : $eur(0) }}</strong></td>
           <td class="bo-n"><strong>{{ $t['out'] > 0 ? '−'.$eur($t['out']) : $eur(0) }}</strong></td>
           <td class="bo-n"><strong>{{ $eur($t['saldo']) }}</strong></td>
         </tr>
@@ -140,5 +149,5 @@ tr.bo-future td{color:var(--muted)}
     @endif
   </div>
 </div>
-<p class="sd-muted">Gezählt wird nach dem Buchungstag auf dem Konto. Mieten und Rechnungen sind die zugeordneten Beträge, der Rest eines Eingangs steht unter „Sonstiges“ (z. B. Kaution oder noch nicht zugeordnet). Umbuchungen zwischen eigenen Konten zählen mit.</p>
+<p class="sd-muted">Gezählt wird nach dem Buchungstag auf dem Konto. Mieten und Rechnungen sind die zugeordneten Beträge, der Rest eines Eingangs steht unter „Sonstiges“ (z. B. Kaution oder noch nicht zugeordnet). Umbuchungen zwischen eigenen Konten zählen mit. Darlehensraten sind Abbuchungen, die unter Umsätze → Ausgaben zuordnen als Darlehen gebucht sind. Restschuld, Zinsbindung und Rendite stehen unter „Finanzierung“.</p>
 @endsection
