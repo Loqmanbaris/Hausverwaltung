@@ -7,6 +7,10 @@ Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 2. Hauptknöpfe in Orange, Karten mit feinem Rahmen ohne Schatten, ruhigere Tabellenköpfe.
 3. Stand (bezahlt, überfällig, offen) als farbiges Etikett; Summen als einzelne Kacheln mit grünem Fortschrittsbalken.
 4. Nutzungsfarben im Wohnungsstatus, dunkler Modus und Handyansicht bleiben. Keine Migration.
+## Soll-Übersicht: Trägt sich das Haus?
+1. Je Haus eine Karte mit Ampel „Trägt sich / Trägt sich nicht“ und Betrag pro Monat: Miete laut Verträgen minus Darlehensraten (jedes Darlehen einzeln, mit Link) minus laufende Kosten.
+2. Knöpfe „+ Darlehen eintragen“ (Objekt vorausgewählt) und „+ Laufende Kosten“ direkt an jedem Haus; alle Häuser erscheinen, auch ohne Daten.
+3. Laufende Kosten = aktive Wiederkehrende Ausgaben je Objekt, auf den Monat umgerechnet. Keine Migration.
 
 ## Soll-Übersicht als eigene Seite
 1. Monatsübersicht zeigt wieder nur die Zahlen laut Umsätzen.
