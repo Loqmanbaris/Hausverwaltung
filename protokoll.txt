@@ -1,21 +1,19 @@
-Ergebnis: OK (08.12.2026 14:22)
+Ergebnis: OK (08.12.2026 14:57)
 Server:  /var/www/hausverwaltung
 Zweig:   main
-Ziel:    32708b5 Merge pull request #49 from Loqmanbaris/claude/project-thread-hmegyq
+Ziel:    7658fb4 Merge pull request #50 from Loqmanbaris/claude/project-thread-qna3n2
 
-=================== 08.12.2026 14:22:04 ===================
+=================== 08.12.2026 14:57:02 ===================
 Zweig: main
 Hole Stand von GitHub ...
 Warning: Identity file /home/hausverwaltung/.ssh/github_hausverwaltung not accessible: No such file or directory.
 
 Neu auf GitHub:
-  - Merge pull request #49 from Loqmanbaris/claude/project-thread-hmegyq
-  - CHANGELOG: Leerzeile
-  - Merge remote-tracking branch 'origin/main' into claude/project-thread-hmegyq
-  - Design A „Hell und ruhig“ für alle Seiten: weißes Menü, orange Hauptknöpfe, Etiketten, Summen-Kacheln
+  - Merge pull request #50 from Loqmanbaris/claude/project-thread-qna3n2
+  - Darlehen eintragen als Pop-up, Formular mit wichtigen Feldern zuerst
 
 Sicherung der Datenbank ...
-Sicherung erstellt: sicherung-2026-12-08-1422.bkp (53,8 MB, 97 Tabellen, 2154 Zeilen)
+Sicherung erstellt: sicherung-2026-12-08-1457.bkp (53,8 MB, 97 Tabellen, 2157 Zeilen)
 
 Wartungsmodus an ...
 Code übernehmen ...
@@ -76,4 +74,4 @@ Selbsttests ...
   OK      zinsen:selbsttest
   OK      zweifaktor:selbsttest
 
-FERTIG: Neuer Stand 32708b5 – Merge pull request #49 from Loqmanbaris/claude/project-thread-hmegyq ist online.
+FERTIG: Neuer Stand 7658fb4 – Merge pull request #50 from Loqmanbaris/claude/project-thread-qna3n2 ist online.
