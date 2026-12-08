@@ -2,6 +2,9 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Menü: „Leerstand“ heißt jetzt „Wohnungsstatus“
+Menüpunkt und Seitentitel umbenannt (Wunsch Inhaber). Adresse /leerstand bleibt. Keine Migration.
+
 ## Monatsübersicht: Miete und Darlehen
 1. Zweiter Summenstreifen: Mieteinnahmen, Darlehensraten, Miete nach Darlehen und wie viel Prozent der Miete an die Bank gehen.
 2. Monatstabelle mit eigener Spalte „Darlehen“.
