@@ -1,20 +1,19 @@
-Ergebnis: OK (08.12.2026 12:42)
+Ergebnis: OK (08.12.2026 12:57)
 Server:  /var/www/hausverwaltung
 Zweig:   main
-Ziel:    9e21d64 Merge pull request #37 from Loqmanbaris/claude/project-thread-d5mp7f
+Ziel:    f076396 Merge pull request #38 from Loqmanbaris/claude/project-thread-f68qci
 
-=================== 08.12.2026 12:42:03 ===================
+=================== 08.12.2026 12:57:03 ===================
 Zweig: main
 Hole Stand von GitHub ...
 Warning: Identity file /home/hausverwaltung/.ssh/github_hausverwaltung not accessible: No such file or directory.
 
 Neu auf GitHub:
-  - Merge pull request #37 from Loqmanbaris/claude/project-thread-d5mp7f
-  - Merge remote-tracking branch 'origin/main' into claude/project-thread-d5mp7f
-  - Zahlungen automatisch Rechnungen zuordnen (Rechnungsnummer und Betrag eindeutig)
+  - Merge pull request #38 from Loqmanbaris/claude/project-thread-f68qci
+  - Leerstand: eigener Preis pro m² je Wohnung (leer = allgemeiner Satz)
 
 Sicherung der Datenbank ...
-Sicherung erstellt: sicherung-2026-12-08-1242.bkp (53,8 MB, 97 Tabellen, 2127 Zeilen)
+Sicherung erstellt: sicherung-2026-12-08-1257.bkp (53,8 MB, 97 Tabellen, 2129 Zeilen)
 
 Wartungsmodus an ...
 Code übernehmen ...
@@ -22,7 +21,7 @@ Datenbank umstellen ...
 
    INFO  Running migrations.  
 
-  2026_12_08_000002_add_invoice_auto_off_to_bank_transactions .... 7.89ms DONE
+  2026_12_08_000003_add_rent_per_sqm_to_units .................... 6.55ms DONE
 
 
 Selbsttests ...
@@ -77,4 +76,4 @@ Selbsttests ...
   OK      zinsen:selbsttest
   OK      zweifaktor:selbsttest
 
-FERTIG: Neuer Stand 9e21d64 – Merge pull request #37 from Loqmanbaris/claude/project-thread-d5mp7f ist online.
+FERTIG: Neuer Stand f076396 – Merge pull request #38 from Loqmanbaris/claude/project-thread-f68qci ist online.
