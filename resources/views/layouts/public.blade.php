@@ -69,6 +69,8 @@ h1,h2,h3{letter-spacing:-.02em;color:var(--ink)}
 .pub-menu summary::-webkit-details-marker{display:none}
 .pub-menu[open] .pub-nav{display:flex;position:absolute;left:0;right:0;top:100%;background:var(--surface);border-bottom:1px solid var(--line);flex-direction:column;align-items:flex-start;padding:1rem 1.25rem;gap:.6rem}
 @media (max-width:860px){.pub-head-inner>.pub-nav{display:none}.pub-menu{display:block}.pub-head-inner{position:relative}}
+/* Handy: Name im Kopf darf umbrechen, damit der Menü-Knopf nicht aus dem Bild rutscht (08.12.2026) */
+@media (max-width:520px){.pub-head-inner{gap:.8rem;padding:.8rem 1rem}.pub-brand{white-space:normal;min-width:0;font-size:.98rem;line-height:1.2}.pub-menu{flex:none}}
 .pub-main{max-width:1180px;margin:0 auto;padding:2.2rem 1.25rem 4rem}
 .pub-text{max-width:46rem}
 .pub-text h2{margin-top:1.8rem;font-size:1.25rem}
