@@ -2,6 +2,11 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Leerstand: Kacheln je Nutzungsart
+1. Oben auf der Leerstand-Seite Kacheln Alle, Wohnen, Gewerbe, Montage-Wohnung, Selbstnutzung mit Anzahl und fehlender Miete pro Monat.
+2. Antippen filtert Liste und Summen; nach dem Speichern bleibt der Filter stehen.
+Keine Migration.
+
 ## Leerstand: Nutzungsart direkt in der Liste, neu „Selbstnutzung“
 1. Auf der Leerstand-Seite hat jede Wohnung eine Auswahl „Nutzung“ (Wohnen, Gewerbe, Montage-Wohnung, Selbstnutzung); gespeichert wird zusammen mit dem Preis pro m².
 2. Neue Nutzungsart „Selbstnutzung“: zählt weder als Leerstand noch in der Vermietungsquote der Übersicht.

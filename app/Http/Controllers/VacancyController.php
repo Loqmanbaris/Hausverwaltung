@@ -23,8 +23,13 @@ class VacancyController extends Controller
             $this->assertOwnerAccess($ownerId);
         }
 
+        $group = is_string($request->query('nutzung')) && isset(Leerstand::GROUPS[$request->query('nutzung')]) ? $request->query('nutzung') : null;
+        $all = Leerstand::build($this->me(), $ownerId);
+
         return view('leerstand.index', [
-            'd' => Leerstand::build($this->me(), $ownerId),
+            'd' => Leerstand::filter($all, $group),
+            'tiles' => Leerstand::tiles($all),
+            'group' => $group,
             'owners' => $this->visibleOwners()->get(['owners.id', 'owners.name']),
             'ownerId' => $ownerId,
             'isAdmin' => $this->me()->isAdmin(),
@@ -67,7 +72,7 @@ class VacancyController extends Controller
             Audit::log('unit.updated', $u, 'Einheit geändert (Leerstand): '.$u->label.' in '.$u->property?->name, $before, $after);
         }
 
-        return redirect()->route('vacancy.index', array_filter(['eigentuemer' => $request->input('eigentuemer')]))
+        return redirect()->route('vacancy.index', array_filter(['eigentuemer' => $request->input('eigentuemer'), 'nutzung' => $request->input('nutzung_filter')]))
             ->with('status', $changed === 0 ? 'Keine Änderung.' : ($changed === 1 ? '1 Wohnung gespeichert.' : $changed.' Wohnungen gespeichert.'));
     }
 
