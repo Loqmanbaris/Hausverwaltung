@@ -83,13 +83,14 @@ class UnitController extends Controller
 
     private function validated(Request $request): array
     {
-        Stammdaten::decimalFields($request, ['area_sqm', 'rooms']);
+        Stammdaten::decimalFields($request, ['area_sqm', 'rent_per_sqm', 'rooms']);
 
         return $request->validate([
             'label' => ['required', 'string', 'max:100'],
             'floor' => ['nullable', 'string', 'max:30'],
             'usage_type' => ['required', Rule::in(array_keys(Stammdaten::USAGE))],
             'area_sqm' => ['nullable', 'numeric', 'min:0', 'max:99999.99'],
+            'rent_per_sqm' => ['nullable', 'numeric', 'min:0', 'max:999.99'],
             'rooms' => ['nullable', 'numeric', 'min:0', 'max:99'],
             'equipment' => ['nullable', 'string', 'max:5000'],
             'notes' => ['nullable', 'string', 'max:5000'],

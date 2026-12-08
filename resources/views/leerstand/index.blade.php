@@ -10,7 +10,7 @@
   $rate = number_format($d['rate'], 2, ',', '.');
 @endphp
 <div class="sd-head"><h1>Leerstand und Mietverlust</h1></div>
-<p class="sd-muted">Alle Einheiten, die heute keinen laufenden Mietvertrag haben. Die entgangene Kaltmiete ist gerechnet mit Fläche × {{ $rate }} € pro m² und Monat (ortsübliche Miete). „Bisher entgangen“ zählt ab dem Tag nach dem Auszug des letzten Mieters.</p>
+<p class="sd-muted">Alle Einheiten, die heute keinen laufenden Mietvertrag haben. Die entgangene Kaltmiete ist Fläche × Preis pro m² und Monat. Den Preis kannst du je Wohnung eintragen; leer gilt der allgemeine Satz von {{ $rate }} €. „Bisher entgangen“ zählt ab dem Tag nach dem Auszug des letzten Mieters.</p>
 
 @if ($owners->count() > 1)
   <form method="GET" class="sd-card" style="padding:.6rem .8rem">
@@ -30,8 +30,11 @@
   @if ($d['rows'] === [])
     <p class="rt-ok" style="margin:0">Keine Einheit steht leer.</p>
   @else
+    <form method="POST" action="{{ route('vacancy.prices') }}">
+    @csrf @method('PUT')
+    @if ($ownerId)<input type="hidden" name="eigentuemer" value="{{ $ownerId }}">@endif
     <div class="sd-table-wrap"><table class="sd rt-stack">
-      <thead><tr><th>Einheit</th><th>Objekt</th><th class="rt-num">Fläche</th><th>Leer seit</th><th class="rt-num">Fehlt pro Monat</th><th class="rt-num">Bisher entgangen</th></tr></thead>
+      <thead><tr><th>Einheit</th><th>Objekt</th><th class="rt-num">Fläche</th><th class="rt-num">Preis pro m²</th><th>Leer seit</th><th class="rt-num">Fehlt pro Monat</th><th class="rt-num">Bisher entgangen</th></tr></thead>
       <tbody>
         @foreach ($d['rows'] as $r)
           @php($u = $r['unit'])
@@ -39,6 +42,7 @@
             <td data-label="Einheit"><a href="{{ route('properties.show', $u->property_id) }}">{{ $u->label }}</a><br><span class="sd-muted">{{ $u->usageLabel() }} · <a href="{{ route('units.edit', $u) }}" title="z. B. als Montage-Wohnung kennzeichnen">Nutzung ändern</a></span></td>
             <td data-label="Objekt">{{ $u->property?->name }}</td>
             <td data-label="Fläche" class="rt-num">@if ($r['area'] !== null){{ $qm($r['area']) }}@else<a class="rt-part" href="{{ route('units.edit', $u) }}">Fläche fehlt</a>@endif</td>
+            <td data-label="Preis pro m²" class="rt-num"><input name="preis[{{ $u->id }}]" inputmode="decimal" aria-label="Preis pro m² für {{ $u->label }}" value="{{ old('preis.'.$u->id, $u->rent_per_sqm !== null ? number_format((float) $u->rent_per_sqm, 2, ',', '') : '') }}" placeholder="{{ $rate }}" style="width:5.5rem;padding:.3rem;border:1px solid var(--line-strong);border-radius:.4rem;font:inherit;text-align:right"> €</td>
             <td data-label="Leer seit">
               @if ($r['since']){{ $r['since']->format('d.m.Y') }} <span class="sd-muted">({{ number_format($r['months'], 1, ',', '.') }} Mon.)</span>@else<span class="sd-muted">noch nie vermietet</span>@endif
               @if ($r['next'])<br><span class="rt-ok">vermietet ab {{ $r['next']->format('d.m.Y') }}</span>@endif
@@ -49,6 +53,8 @@
         @endforeach
       </tbody>
     </table></div>
+    <div style="margin-top:.6rem"><button class="sd-btn small" type="submit">Preise speichern</button> <span class="sd-muted">Leeres Feld = allgemeiner Satz ({{ $rate }} €).</span></div>
+    </form>
     @if ($d['missing_area'] > 0)
       <p class="rt-part" style="margin:.6rem 0 0">Bei {{ $d['missing_area'] }} {{ $d['missing_area'] === 1 ? 'Einheit fehlt' : 'Einheiten fehlt' }} die Wohnfläche. Ohne Fläche kann der Verlust nicht gerechnet werden.</p>
     @endif
@@ -62,7 +68,7 @@
 @if ($isAdmin)
   <form method="POST" action="{{ route('vacancy.rate') }}" class="sd-card" style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center">
     @csrf @method('PUT')
-    <label for="satz">Mietspiegel (Kaltmiete pro m² und Monat)</label>
+    <label for="satz">Allgemeiner Satz (Kaltmiete pro m² und Monat, gilt wenn bei der Wohnung kein Preis steht)</label>
     <input id="satz" name="satz" inputmode="decimal" value="{{ old('satz', number_format($d['rate'], 2, ',', '')) }}" style="width:6rem;padding:.35rem;border:1px solid var(--line-strong);border-radius:.4rem;font:inherit;text-align:right"> €
     <button class="sd-btn small" type="submit">Speichern</button>
   </form>

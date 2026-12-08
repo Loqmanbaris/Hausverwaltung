@@ -2,6 +2,11 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Leerstand: Preis pro m² je Wohnung
+1. Jede Wohnung hat ein Feld „Kaltmiete pro m²“ (Einheit bearbeiten und direkt in der Leerstand-Liste, Knopf „Preise speichern“).
+2. Mietverlust, Summen und Kachel „Vermietung“ rechnen mit dem Preis der Wohnung; ist er leer, gilt der allgemeine Satz (9 €).
+Migration: `units.rent_per_sqm`. Änderungen werden protokolliert.
+
 ## Zahlungen automatisch Rechnungen zuordnen
 1. Kommt eine Zahlung auf das Konto (Kontoauszug einlesen oder Kontoabruf), wird sie automatisch der offenen Rechnung zugeordnet, wenn die Rechnungsnummer im Verwendungszweck steht (z. B. „RE021“, „RE 21“, „Rechnung 21“) UND der Betrag genau dem offenen Betrag entspricht. Die Rechnung springt dann auf „Bezahlt“.
 2. Mehrere Rechnungen in einer Überweisung: automatisch, wenn alle genannten Nummern zusammen genau den Betrag ergeben.
