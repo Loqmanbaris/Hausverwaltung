@@ -345,6 +345,7 @@ class Cockpit
             ->join('properties as p', 'p.id', '=', 'units.property_id')
             ->whereNull('p.deleted_at')
             ->when($ownerId, fn ($q) => $q->where('p.owner_id', $ownerId))
+            ->where('units.usage_type', '!=', 'selbst')   // selbst genutzt: weder vermietet noch leer
             ->select('units.*')->with('property')->get();
         if ($units->isEmpty()) {
             return null;

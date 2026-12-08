@@ -12,13 +12,16 @@ use Throwable;
 /**
  * Leerstand und Mietverlust: Welche Einheiten stehen heute leer und wie viel Kaltmiete entgeht dadurch?
  * Gerechnet wird mit Fläche × Satz pro m² (ortsübliche Miete, Einstellung „leerstand_satz_qm“, Standard 9 €).
- * Montage-Wohnungen (tageweise Beherbergung) zählen nicht mit, für sie passt kein Mietspiegel.
+ * Montage-Wohnungen (tageweise Beherbergung) und selbst genutzte Wohnungen zählen nicht mit.
  */
 class Leerstand
 {
     public const SETTING = 'leerstand_satz_qm';
 
     public const DEFAULT_RATE = 9.0;
+
+    /** Nutzungsarten, die nie als Leerstand zählen (tageweise vermietet bzw. selbst genutzt). */
+    public const NOT_VACANT = ['montage', 'selbst'];
 
     /** Durchschnittliche Tage pro Monat (365,25 / 12). */
     private const DAYS_PER_MONTH = 30.4375;
@@ -32,7 +35,7 @@ class Leerstand
 
     /**
      * @return array{rows: array<int, array>, rate: float, units: int, vacant: int, area: float, vacant_area: float,
-     *               monthly: float, yearly: float, accrued: float, missing_area: int, montage: int}
+     *               monthly: float, yearly: float, accrued: float, missing_area: int, montage: int, excluded: \Illuminate\Support\Collection}
      */
     public static function build(User $user, ?int $ownerId = null, ?string $today = null, ?float $rate = null): array
     {
@@ -44,8 +47,8 @@ class Leerstand
             ->whereNull('p.deleted_at')
             ->when($ownerId, fn ($q) => $q->where('p.owner_id', $ownerId))
             ->select('units.*')->with('property')->get();
-        $montage = $all->where('usage_type', 'montage')->count();
-        $units = $all->reject(fn ($u) => $u->usage_type === 'montage')->values();
+        $excluded = $all->filter(fn ($u) => in_array($u->usage_type, self::NOT_VACANT, true))->sortBy('label')->values();
+        $units = $all->reject(fn ($u) => in_array($u->usage_type, self::NOT_VACANT, true))->values();
 
         $busy = Lease::query()->activeOn($today)->whereIn('unit_id', $units->pluck('id'))->pluck('unit_id')->flip();
         $vacant = $units->reject(fn ($u) => isset($busy[$u->id]))->values();
@@ -94,7 +97,8 @@ class Leerstand
             'yearly' => round($monthlySum * 12, 2),
             'accrued' => round(array_sum(array_map(fn ($r) => (float) $r['accrued'], $rows)), 2),
             'missing_area' => count(array_filter($rows, fn ($r) => $r['area'] === null)),
-            'montage' => $montage,
+            'montage' => $excluded->where('usage_type', 'montage')->count(),
+            'excluded' => $excluded,
         ];
     }
 

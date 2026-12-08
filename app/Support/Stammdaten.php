@@ -16,6 +16,7 @@ class Stammdaten
         'gewerbe_option' => 'Gewerbe mit USt-Option',
         'gewerbe_ohne_option' => 'Gewerbe ohne USt-Option',
         'montage' => 'Montage-Wohnung (Beherbergung)',
+        'selbst' => 'Selbstnutzung (kein Leerstand)',
     ];
 
     public const HEATING = [
