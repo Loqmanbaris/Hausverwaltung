@@ -1,27 +1,25 @@
-Ergebnis: OK (08.12.2026 08:27)
+Ergebnis: OK (08.12.2026 12:32)
 Server:  /var/www/hausverwaltung
 Zweig:   main
-Ziel:    afea390 Merge pull request #35 from Loqmanbaris/claude/project-thread-3qg1jz
+Ziel:    6d3300a Merge pull request #36 from Loqmanbaris/claude/project-thread-f68qci
 
-=================== 08.12.2026 08:27:03 ===================
+=================== 08.12.2026 12:32:03 ===================
 Zweig: main
 Hole Stand von GitHub ...
 Warning: Identity file /home/hausverwaltung/.ssh/github_hausverwaltung not accessible: No such file or directory.
 
 Neu auf GitHub:
-  - Merge pull request #35 from Loqmanbaris/claude/project-thread-3qg1jz
-  - Fehlerprotokoll: Fehler auf der Seite und im täglichen Lauf mitschreiben und ansehen
+  - Merge pull request #36 from Loqmanbaris/claude/project-thread-f68qci
+  - Leerstand: Link „Nutzung ändern“ je Wohnung und Hinweis, wie man eine Wohnung als Montage-Wohnung führt
 
 Sicherung der Datenbank ...
-Sicherung erstellt: sicherung-2026-12-08-0827.bkp (53,8 MB, 96 Tabellen, 2112 Zeilen)
+Sicherung erstellt: sicherung-2026-12-08-1232.bkp (53,8 MB, 97 Tabellen, 2126 Zeilen)
 
 Wartungsmodus an ...
 Code übernehmen ...
 Datenbank umstellen ...
 
-   INFO  Running migrations.  
-
-  2026_12_08_000001_create_error_logs_table ..................... 19.46ms DONE
+   INFO  Nothing to migrate.  
 
 
 Selbsttests ...
@@ -76,4 +74,4 @@ Selbsttests ...
   OK      zinsen:selbsttest
   OK      zweifaktor:selbsttest
 
-FERTIG: Neuer Stand afea390 – Merge pull request #35 from Loqmanbaris/claude/project-thread-3qg1jz ist online.
+FERTIG: Neuer Stand 6d3300a – Merge pull request #36 from Loqmanbaris/claude/project-thread-f68qci ist online.
