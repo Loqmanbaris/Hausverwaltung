@@ -2,6 +2,12 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Design A „Hell und ruhig“ für alle Seiten
+1. Seitenmenü und Kopfleiste weiß statt anthrazit, aktiver Menüpunkt zart orange hinterlegt.
+2. Hauptknöpfe in Orange, Karten mit feinem Rahmen ohne Schatten, ruhigere Tabellenköpfe.
+3. Stand (bezahlt, überfällig, offen) als farbiges Etikett; Summen als einzelne Kacheln mit grünem Fortschrittsbalken.
+4. Nutzungsfarben im Wohnungsstatus, dunkler Modus und Handyansicht bleiben. Keine Migration.
+
 ## Soll-Übersicht: Trägt sich das Haus?
 1. Je Haus eine Karte mit Ampel „Trägt sich / Trägt sich nicht“ und Betrag pro Monat: Miete laut Verträgen minus Darlehensraten (jedes Darlehen einzeln, mit Link) minus laufende Kosten.
 2. Knöpfe „+ Darlehen eintragen“ (Objekt vorausgewählt) und „+ Laufende Kosten“ direkt an jedem Haus; alle Häuser erscheinen, auch ohne Daten.
