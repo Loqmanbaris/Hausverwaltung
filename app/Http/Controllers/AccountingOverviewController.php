@@ -32,10 +32,26 @@ class AccountingOverviewController extends Controller
 
         return view('accounting.overview', [
             'd' => Monatsuebersicht::build($ownerIds, $year, $accountId ?: null),
-            'soll' => SollPlan::build($ownerIds, $year),
             'year' => $year, 'accounts' => $accounts, 'accountId' => $accountId,
             'openSum' => round((float) $openInvoices->sum(fn ($i) => $i->openAmount()), 2), 'openCount' => $openInvoices->count(),
             'isAdmin' => $this->me()->isAdmin(),
+        ]);
+    }
+
+    /** Soll-Übersicht: Miete laut Verträgen gegen Raten laut Darlehen, ohne Kontoumsätze (Wunsch Inhaber 08.12.2026). */
+    public function soll(Request $request)
+    {
+        $ownerIds = $this->visibleOwnerIds();
+        $year = (int) $request->query('jahr', date('Y'));
+        if ($year < 2000 || $year > (int) date('Y') + 1) {
+            $year = (int) date('Y');
+        }
+        $d = Monatsuebersicht::build($ownerIds, $year);
+        $years = array_values(array_unique(array_merge([(int) date('Y') + 1], $d['years'])));
+        rsort($years);
+
+        return view('accounting.soll', [
+            'soll' => SollPlan::build($ownerIds, $year), 'd' => $d, 'year' => $year, 'years' => $years, 'accountId' => 0,
         ]);
     }
 }

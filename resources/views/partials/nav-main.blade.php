@@ -23,7 +23,9 @@
       // Alles rund ums Geld steht gesammelt unter „Buchhaltung“ (bis 03.12.2026 „Finanzen“, Wunsch Inhaber)
       'Buchhaltung' => [
           // Monatsübersicht: Einnahmen und Ausgaben je Monat (Wunsch Inhaber 07.12.2026)
-          ['Monatsübersicht', 'accounting.overview', ['accounting.*'], 0, false],
+          ['Monatsübersicht', 'accounting.overview', ['accounting.overview'], 0, false],
+          // Soll-Übersicht: Miete laut Verträgen gegen Raten laut Darlehen (Wunsch Inhaber 08.12.2026)
+          ['Soll-Übersicht', 'accounting.soll', ['accounting.soll'], 0, false],
           // Ein geöffnetes Angebot (gleiche Seiten wie Rechnungen) markiert „Angebote“
           ['Angebote', 'offers.index', $offerPage ? ['offers.*', 'invoices.*'] : ['offers.*'], 0, true],
           ['Rechnungen', 'invoices.index', $offerPage ? ['articles.*', 'recurring_invoices.*'] : ['invoices.*', 'articles.*', 'recurring_invoices.*'], 0, true],
@@ -86,6 +88,7 @@
       'bank.transactions' => '<path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/>',
       'bank.list' => '<path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/>',
       'accounting.overview' => '<path d="M3 3v18h18"/><path d="M7 15v3M11 11v7M15 13v5M19 8v10"/>',
+      'accounting.soll' => '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
       'offers.index' => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/>',
       'invoices.index' => '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-1 .7-3-2-3 2-3-2-3 2-3-2z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
       'erechnung.index' => '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 15h0M2 9.5h20"/>',

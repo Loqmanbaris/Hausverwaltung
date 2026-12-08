@@ -54,7 +54,7 @@ class BuchhaltungSelbsttest extends Command
             'Soll: Miete 17.600 (Erhöhung Juli, Einzug 16.03. anteilig)' => $soll['total']['gesamt'] === 17600.0 && $soll['months'][3]['miete'] === 1120.0 && $soll['months'][7]['gesamt'] === 1620.0,
             'Soll: Bank 6.000, bleibt 11.600' => $soll['total']['bank'] === 6000.0 && $soll['total']['bleibt'] === 11600.0 && $soll['months'][1]['bank'] === 500.0,
             'Soll: Dezember 1.620 Miete, 500 Bank, 2 Verträge' => $soll['now']['gesamt'] === 1620.0 && $soll['now']['bank'] === 500.0 && $soll['objects'][0]['units'] === 2,
-            'Seite und Ansicht' => Route::has('accounting.overview') && view()->exists('accounting.overview'),
+            'Seite und Ansicht' => Route::has('accounting.overview') && view()->exists('accounting.overview') && Route::has('accounting.soll') && view()->exists('accounting.soll'),
         ];
         $this->line('Selbsttest Buchhaltung (Monatsübersicht)');
         $failed = 0;

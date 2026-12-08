@@ -2,6 +2,11 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Soll-Übersicht als eigene Seite
+1. Monatsübersicht zeigt wieder nur die Zahlen laut Umsätzen.
+2. Neuer Menüpunkt Buchhaltung → Soll-Übersicht (/buchhaltung/soll): Miete laut Verträgen gegen Raten laut Darlehen, je Monat, Jahr und Objekt, Umsätze nur als Vergleich.
+Keine Migration.
+
 ## Monatsübersicht: Soll laut Verträgen und Darlehen
 1. Neuer Bereich oben: Miete laut Mietverträgen und Raten laut Darlehen, für den aktuellen Monat und das ganze Jahr, mit „Bleibt“ und Anteil an die Bank – unabhängig von Kontoumsätzen.
 2. Tabelle je Objekt und aufklappbar alle Monate (Kaltmiete, NK-Vorauszahlung, Zinsen/Tilgung) mit Vergleich zum Konto.
