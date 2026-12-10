@@ -1,19 +1,19 @@
-Ergebnis: OK (10.12.2026 10:57)
+Ergebnis: OK (10.12.2026 17:22)
 Server:  /var/www/hausverwaltung
 Zweig:   main
-Ziel:    7ecead2 Merge pull request #51 from Loqmanbaris/claude/project-thread-w159ik
+Ziel:    5573d90 Merge pull request #52 from Loqmanbaris/claude/project-thread-fbt1v8
 
-=================== 10.12.2026 10:57:03 ===================
+=================== 10.12.2026 17:22:04 ===================
 Zweig: main
 Hole Stand von GitHub ...
 Warning: Identity file /home/hausverwaltung/.ssh/github_hausverwaltung not accessible: No such file or directory.
 
 Neu auf GitHub:
-  - Merge pull request #51 from Loqmanbaris/claude/project-thread-w159ik
-  - Soll-Übersicht: Kaltmiete je Haus, Monat und Jahr anzeigen
+  - Merge pull request #52 from Loqmanbaris/claude/project-thread-fbt1v8
+  - E-Mail: KI-Antwort im Posteingang, KI-Schlüssel unter „E-Mail einrichten“
 
 Sicherung der Datenbank ...
-Sicherung erstellt: sicherung-2026-12-10-1057.bkp (53,8 MB, 97 Tabellen, 2170 Zeilen)
+Sicherung erstellt: sicherung-2026-12-10-1722.bkp (53,8 MB, 97 Tabellen, 2173 Zeilen)
 
 Wartungsmodus an ...
 Code übernehmen ...
@@ -74,4 +74,4 @@ Selbsttests ...
   OK      zinsen:selbsttest
   OK      zweifaktor:selbsttest
 
-FERTIG: Neuer Stand 7ecead2 – Merge pull request #51 from Loqmanbaris/claude/project-thread-w159ik ist online.
+FERTIG: Neuer Stand 5573d90 – Merge pull request #52 from Loqmanbaris/claude/project-thread-fbt1v8 ist online.
