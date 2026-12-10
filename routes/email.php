@@ -32,6 +32,8 @@ Route::middleware([SecurityHeaders::class, 'auth', EnsureTwoFactor::class])->gro
     Route::get('/email/schreiben', [InboxController::class, 'write'])->name('mail.write');
     // „✨ KI“ an Textfeldern: korrigieren, umschreiben, besser erklären, kürzen (App\Support\Ai\TextImprover, 03.12.2026)
     Route::post('/ki/text-verbessern', [\App\Http\Controllers\AiTextController::class, 'improve'])->middleware('throttle:20,1')->name('ai.improve');
+    // „✨ KI-Antwort“: Antwortentwurf auf eine E-Mail im Posteingang (10.12.2026)
+    Route::post('/posteingang/{id}/ki-antwort', [\App\Http\Controllers\AiTextController::class, 'draftReply'])->whereNumber('id')->middleware('throttle:20,1')->name('ai.reply');
     Route::post('/email/schreiben', [InboxController::class, 'sendNew'])->middleware('throttle:30,1')->name('mail.write.send');
 });
 
@@ -40,4 +42,7 @@ Route::middleware([SecurityHeaders::class, 'auth', EnsureTwoFactor::class, Ensur
     Route::put('/email/einstellungen', [MailSettingsController::class, 'update'])->name('mail.settings.update');
     Route::post('/email/test', [MailSettingsController::class, 'test'])->middleware('throttle:10,1')->name('mail.test');
     Route::post('/email/empfang-test', [MailSettingsController::class, 'testReceive'])->middleware('throttle:10,1')->name('mail.test.receive');
+    // KI-Schlüssel ohne Server-Zugang eintragen (10.12.2026)
+    Route::put('/email/ki-schluessel', [\App\Http\Controllers\AiTextController::class, 'saveKey'])->name('ai.key');
+    Route::post('/email/ki-test', [\App\Http\Controllers\AiTextController::class, 'test'])->middleware('throttle:6,1')->name('ai.test');
 });

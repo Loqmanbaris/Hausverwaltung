@@ -308,6 +308,7 @@ html[data-theme=dark] .ml-alert{background:#2a1214;border-color:#5b1d25}
         <div class="ml-bar">
           <button class="ml-send pf-senden" type="submit" @disabled(! $send)>{!! MV::icon('send') !!}<span>Senden</span></button>
           <label class="ol-cbtn">{!! MV::icon('clip') !!}<span>Datei anfügen</span><input class="pf-datei" name="dateien[]" type="file" multiple data-dateien="pf-dateiliste"></label>
+          @if ($isReply)<button class="ol-cbtn" type="button" id="pf-ki-antwort" data-url="{{ route('ai.reply', $c['ref']->id) }}" title="Antwort von der KI entwerfen lassen – vorher optional Stichpunkte ins Textfeld schreiben">✨ <span>KI-Antwort</span></button>@endif
           @if (auth()->user()->isAdmin())<a class="ol-cbtn" href="{{ route('mail.settings') }}#f-mail_signature">{!! MV::icon('sign') !!}<span>Signatur</span></a>@endif
           <span class="sp"></span>
           <a class="ol-cbtn rot" href="{{ $cancel }}" data-verwerfen>{!! MV::icon('trash') !!}<span>Verwerfen</span></a>
@@ -321,6 +322,7 @@ html[data-theme=dark] .ml-alert{background:#2a1214;border-color:#5b1d25}
         @endif
         <div id="pf-dateiliste" class="pf-anhaenge"></div>
         <script type="application/json" id="pf-kontakte">@json($contacts ?? [])</script>
+        @if ($isReply)<div id="pf-ki-hinweis" class="pf-absenderzeile" style="border-top:0;font-weight:600" hidden></div>@endif
         <textarea name="body" class="pf-texteingabe" aria-label="Nachricht" required @if (old('to', $c['to']) !== '') autofocus @endif>{{ old('body', $c['body']) }}</textarea>
         <div class="pf-absenderzeile">Von: {{ $fromName }} &lt;{{ $account }}&gt; · Eine Kopie geht an die Kopie-Adresse aus „E-Mail einrichten“.</div>
       </form>
@@ -438,6 +440,33 @@ html[data-theme=dark] .ml-alert{background:#2a1214;border-color:#5b1d25}
 
 <script>
 (function () {
+  // „✨ KI-Antwort“ (10.12.2026): Was über „Mit freundlichen Grüßen“ steht, gilt als Stichpunkte; Gruß, Signatur und Zitat bleiben stehen.
+  var kb = document.getElementById('pf-ki-antwort');
+  if (kb) {
+    var ta = kb.form.querySelector('textarea[name=body]'), info = document.getElementById('pf-ki-hinweis'), before = null;
+    var say = function (t, err) { info.hidden = ! t; info.textContent = t || ''; info.style.color = err ? 'var(--ol-red, #b42318)' : ''; };
+    kb.addEventListener('click', async function () {
+      if (before !== null && ta.value === before.after) { ta.value = before.text; before = null; kb.querySelector('span').textContent = 'KI-Antwort'; say(''); return; }
+      var text = ta.value, m = text.match(/\n?[ \t]*Mit freundlichen Grüßen/), cut = m ? m.index : -1;
+      var notes = cut >= 0 ? text.slice(0, cut).trim() : '', rest = cut >= 0 ? text.slice(cut).replace(/^\n+/, '') : text.replace(/^\n+/, '');
+      kb.disabled = true; kb.querySelector('span').textContent = 'Schreibe …'; say(notes ? 'KI schreibt die Antwort aus deinen Stichpunkten …' : 'KI schreibt einen Antwortvorschlag …');
+      try {
+        var res = await fetch(kb.dataset.url, { method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': @js(csrf_token()) },
+          body: JSON.stringify({ notes: notes }) });
+        var data = await res.json().catch(function () { return {}; });
+        if (! res.ok || ! data.text) throw new Error(data.message || (res.status === 429 ? 'Zu viele Anfragen – bitte kurz warten.' : 'KI gerade nicht erreichbar.'));
+        if (ta.value !== text) return say('');
+        var after = data.text.trim() + '\n\n' + rest;
+        before = { text: text, after: after };
+        ta.value = after; ta.dispatchEvent(new Event('input', { bubbles: true }));
+        ta.focus(); ta.setSelectionRange(0, 0); ta.scrollTop = 0;
+        kb.querySelector('span').textContent = 'Rückgängig';
+        say('Entwurf von der KI – bitte lesen und anpassen, bevor du sendest. Platzhalter in [ ] ersetzen.');
+      } catch (e) { kb.querySelector('span').textContent = 'KI-Antwort'; say(e.message, true); }
+      finally { kb.disabled = false; }
+    });
+  }
   document.querySelectorAll('iframe[data-mail-html]').forEach(function (f) {
     var fit = function () {
       try { var d = f.contentDocument; if (d && d.documentElement && d.body) f.style.height = Math.max(200, d.documentElement.scrollHeight, d.body.scrollHeight) + 8 + 'px'; } catch (e) {}

@@ -18,6 +18,8 @@
 (() => {
     if (window.tmKi) return;
     const URL = @js(route('ai.improve')), CSRF = @js(csrf_token());
+    // Ohne Schlüssel bleibt der Knopf sichtbar und sagt, was fehlt (vorher war er unsichtbar – 10.12.2026)
+    const READY = @js(\App\Support\Ai\TextImprover::configured()), MISSING = @js(\App\Support\Ai\TextImprover::notConfiguredText());
     const MODES = [['korrigieren', '✓ Korrigieren'], ['umschreiben', '✎ Umschreiben'], ['erklaeren', '💡 Besser erklären'], ['kuerzer', '✂ Kürzer']];
     const undo = new WeakMap();
     let ta = null, busy = false, hideT = null;
@@ -65,6 +67,7 @@
         const el = ta;
         if (! el) return;
         if (mode === 'undo') { if (undo.has(el)) { setValue(el, undo.get(el)); undo.delete(el); } return; }
+        if (! READY) return fail(MISSING);
         const text = el.value;
         if (text.trim().length < 3) return fail('Bitte zuerst etwas Text eingeben.');
         busy = true; btn.disabled = true; btn.textContent = '✨ Denke …';

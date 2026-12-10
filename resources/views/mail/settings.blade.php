@@ -101,4 +101,33 @@
     </div>
   </form>
 @endif
+
+@php($kiSource = \App\Support\Ai\TextImprover::keySource())
+<div class="sd-card" id="ki" style="margin-top:1rem">
+  <h2>✨ KI-Assistent (Antworten entwerfen, Text korrigieren)</h2>
+  @if ($kiSource === 'env')
+    <p><strong style="color:var(--ok)">Eingerichtet</strong> – der Schlüssel steht in der .env auf dem Server.</p>
+  @elseif ($kiSource === 'einstellung')
+    <p><strong style="color:var(--ok)">Eingerichtet</strong> – Schlüssel ist verschlüsselt gespeichert.</p>
+  @else
+    <p><strong style="color:#b54708">Noch nicht eingerichtet.</strong> Ohne Schlüssel gibt es keine KI-Antworten und keine Textkorrektur. Den Schlüssel bekommst du unter <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com → API Keys</a> (beginnt mit „sk-ant-“).</p>
+  @endif
+  @if ($kiSource !== 'env')
+    <form method="POST" action="{{ route('ai.key') }}" style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end">
+      @csrf
+      @method('PUT')
+      <div class="sd-field" style="margin:0;flex:1 1 16rem"><label for="f-ai_key">Anthropic-Schlüssel</label><input id="f-ai_key" name="ai_key" type="password" autocomplete="off" data-ki-off placeholder="{{ $kiSource ? 'gespeichert – nur zum Ändern einfügen' : 'sk-ant-…' }}"></div>
+      <button class="sd-btn" type="submit">Speichern</button>
+      @if ($kiSource)<button class="sd-btn sec" type="submit" name="ai_key_clear" value="1" onclick="return confirm('KI-Schlüssel wirklich entfernen?')">Entfernen</button>@endif
+    </form>
+  @endif
+  @if ($kiSource)
+    <form method="POST" action="{{ route('ai.test') }}" style="margin-top:.6rem">
+      @csrf
+      <button class="sd-btn sec" type="submit">KI prüfen</button>
+      <span class="sd-muted">Schickt einen kurzen Testsatz an die KI.</span>
+    </form>
+  @endif
+  <small class="sd-muted">So geht’s: Beim Antworten im Posteingang oben auf „✨ KI-Antwort“ tippen – optional vorher Stichpunkte ins Textfeld schreiben. In jedem Textfeld erscheint unten rechts „✨ KI“ zum Korrigieren, Umschreiben oder Kürzen.</small>
+</div>
 @endsection

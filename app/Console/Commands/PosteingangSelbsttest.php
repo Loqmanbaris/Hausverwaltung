@@ -53,10 +53,12 @@ class PosteingangSelbsttest extends Command
                 && \App\Support\Mail\MailTriage::classify(new \App\Models\ReceivedEmail(['subject' => 'Unser Newsletter', 'from_address' => 'noreply@shop.de'])) === 'spaeter'
                 && \App\Support\Mail\MailTriage::classify(new \App\Models\ReceivedEmail(['subject' => 'Rechnung 123', 'from_address' => 'a@b.de', 'attachments' => [['name' => 'Rechnung.pdf']]])) === 'pruefen',
             'KI Text verbessern' => Route::has('ai.improve') && view()->exists('partials.ki-text') && isset(\App\Support\Ai\TextImprover::MODES['korrigieren']),
+            'KI-Antwort und KI-Schlüssel' => Route::has('ai.reply') && Route::has('ai.key') && Route::has('ai.test') && method_exists(\App\Support\Ai\TextImprover::class, 'draftReply')
+                && in_array(\App\Support\Ai\TextImprover::keySource(), [null, 'env', 'einstellung'], true),
             'Abruf-Befehl' => array_key_exists('mail:abrufen', \Illuminate\Support\Facades\Artisan::all()),
         ];
         $this->line('Selbsttest Posteingang (E-Mail-Empfang)');
-        $this->line('  [INFO]   KI-Schlüssel (ANTHROPIC_API_KEY): '.(\App\Support\Ai\TextImprover::configured() ? 'vorhanden' : 'FEHLT – Knopf „✨ KI“ bleibt ausgeblendet'));
+        $this->line('  [INFO]   KI-Schlüssel: '.(\App\Support\Ai\TextImprover::keySource() ?? 'FEHLT – unter „E-Mail einrichten“ → „KI-Assistent“ eintragen'));
         $failed = 0;
         foreach ($checks as $label => $ok) {
             $failed += $ok ? 0 : 1;
