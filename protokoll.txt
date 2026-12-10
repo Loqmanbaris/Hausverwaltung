@@ -1,19 +1,19 @@
-Ergebnis: OK (08.12.2026 14:57)
+Ergebnis: OK (10.12.2026 10:57)
 Server:  /var/www/hausverwaltung
 Zweig:   main
-Ziel:    7658fb4 Merge pull request #50 from Loqmanbaris/claude/project-thread-qna3n2
+Ziel:    7ecead2 Merge pull request #51 from Loqmanbaris/claude/project-thread-w159ik
 
-=================== 08.12.2026 14:57:02 ===================
+=================== 10.12.2026 10:57:03 ===================
 Zweig: main
 Hole Stand von GitHub ...
 Warning: Identity file /home/hausverwaltung/.ssh/github_hausverwaltung not accessible: No such file or directory.
 
 Neu auf GitHub:
-  - Merge pull request #50 from Loqmanbaris/claude/project-thread-qna3n2
-  - Darlehen eintragen als Pop-up, Formular mit wichtigen Feldern zuerst
+  - Merge pull request #51 from Loqmanbaris/claude/project-thread-w159ik
+  - Soll-Übersicht: Kaltmiete je Haus, Monat und Jahr anzeigen
 
 Sicherung der Datenbank ...
-Sicherung erstellt: sicherung-2026-12-08-1457.bkp (53,8 MB, 97 Tabellen, 2157 Zeilen)
+Sicherung erstellt: sicherung-2026-12-10-1057.bkp (53,8 MB, 97 Tabellen, 2170 Zeilen)
 
 Wartungsmodus an ...
 Code übernehmen ...
@@ -74,4 +74,4 @@ Selbsttests ...
   OK      zinsen:selbsttest
   OK      zweifaktor:selbsttest
 
-FERTIG: Neuer Stand 7658fb4 – Merge pull request #50 from Loqmanbaris/claude/project-thread-qna3n2 ist online.
+FERTIG: Neuer Stand 7ecead2 – Merge pull request #51 from Loqmanbaris/claude/project-thread-w159ik ist online.
