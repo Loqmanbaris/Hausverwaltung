@@ -45,6 +45,10 @@ class BuchhaltungSelbsttest extends Command
         $cost = new RecurringExpense(['property_id' => 1, 'amount_gross' => 600, 'frequency' => 'quarterly', 'active' => true, 'start_date' => '2026-07-01']);
         $cost->setRelation('property', null);
         $mitKosten = SollPlan::compute([$l1, $l2], [$loan], 2026, '2026-12-08', [$cost]);
+        $l3 = new Lease(['start_date' => '2026-01-01', 'due_day' => 3, 'vat_rate' => 0]);
+        $l3->setRelation('rents', collect([new LeaseRent(['valid_from' => '2026-01-01', 'rent_cold' => 500, 'parking' => 40, 'prepay_operating' => 100])]));
+        $l3->setRelation('unit', null);
+        $mitStellplatz = SollPlan::compute([$l1, $l3], [], 2026, '2026-12-08');
         $j = $r['months'][1];
         $f = $r['months'][2];
         $t = $r['total'];
@@ -59,6 +63,7 @@ class BuchhaltungSelbsttest extends Command
             'Soll: Bank 6.000, bleibt 11.600' => $soll['total']['bank'] === 6000.0 && $soll['total']['bleibt'] === 11600.0 && $soll['months'][1]['bank'] === 500.0,
             'Soll: Dezember 1.620 Miete, 500 Bank, 2 Verträge' => $soll['now']['gesamt'] === 1620.0 && $soll['now']['bank'] === 500.0 && $soll['objects'][0]['units'] === 2,
             'Soll: laufende Kosten 200 im Monat ab Juli, bleibt 10.400' => $mitKosten['total']['kosten'] === 1200.0 && $mitKosten['months'][6]['kosten'] === 0.0 && $mitKosten['total']['bleibt'] === 10400.0 && $mitKosten['objects'][0]['month_bleibt'] === 920.0,
+            'Soll: Kaltmiete 1.350 im Dezember getrennt von Stellplatz 40 und NK 250' => $mitStellplatz['now']['kalt'] === 1350.0 && $mitStellplatz['now']['zusatz'] === 40.0 && $mitStellplatz['objects'][0]['month_kalt'] === 1350.0 && $mitStellplatz['objects'][0]['month_nk'] === 250.0 && $mitStellplatz['objects'][0]['month_miete'] === 1640.0 && $mitStellplatz['total']['kalt'] === 15900.0,
             'Seite und Ansicht' => Route::has('accounting.overview') && view()->exists('accounting.overview') && Route::has('accounting.soll') && view()->exists('accounting.soll'),
         ];
         $this->line('Selbsttest Buchhaltung (Monatsübersicht)');

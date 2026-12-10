@@ -2,6 +2,11 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## Kaltmiete in der Soll-Übersicht
+1. Oben je eine Kachel „Kaltmiete im Monat“ und „Kaltmiete im Jahr“ neben „Miete gesamt“.
+2. In jeder Haus-Karte („Trägt sich das Haus?“) wird die Miete aufgeteilt: Kaltmiete, Stellplatz/Garage/Möblierung, NK-Vorauszahlung.
+3. Die Monatstabelle zeigt in der Spalte „Kaltmiete“ jetzt nur die reine Kaltmiete; Stellplatz, Garage und Möblierung stehen, falls vorhanden, in einer eigenen Spalte. Keine Migration.
+
 ## Darlehen eintragen als Pop-up
 1. „+ Darlehen eintragen“ (Soll-Übersicht, Finanzierung, Objekt-Seite) öffnet ein Fenster statt einer neuen Seite; am Handy als Vollbild. Nach dem Speichern bleibt man auf der Seite und sieht das Darlehen gleich.
 2. Formular neu geordnet: oben nur Bezeichnung, Haus, Betrag, Zinssatz, Rate und erste Rate, mit Vorschau „Erste Rate: … Zinsen und … Tilgung“. Art, Bank, Zinsbindung usw. unter „Weitere Angaben“. Eigentümer wird aus dem Haus übernommen.

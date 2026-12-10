@@ -16,7 +16,7 @@ class SollPlan
 {
     private static function emptyRow(): array
     {
-        return ['miete' => 0.0, 'nk' => 0.0, 'ust' => 0.0, 'gesamt' => 0.0, 'bank' => 0.0, 'zinsen' => 0.0, 'tilgung' => 0.0, 'kosten' => 0.0, 'bleibt' => 0.0];
+        return ['kalt' => 0.0, 'zusatz' => 0.0, 'miete' => 0.0, 'nk' => 0.0, 'ust' => 0.0, 'gesamt' => 0.0, 'bank' => 0.0, 'zinsen' => 0.0, 'tilgung' => 0.0, 'kosten' => 0.0, 'bleibt' => 0.0];
     }
 
     /**
@@ -38,7 +38,7 @@ class SollPlan
         $objects = [];
         $obj = function (?object $property) use (&$objects): string {
             $key = $property ? 'p'.$property->id : 'x';
-            $objects[$key] ??= ['id' => $property?->id, 'name' => $property?->name ?? 'Ohne Objekt', 'units' => 0, 'loans' => []] + self::emptyRow() + ['month_miete' => 0.0, 'month_bank' => 0.0, 'month_kosten' => 0.0];
+            $objects[$key] ??= ['id' => $property?->id, 'name' => $property?->name ?? 'Ohne Objekt', 'units' => 0, 'loans' => []] + self::emptyRow() + ['month_kalt' => 0.0, 'month_zusatz' => 0.0, 'month_nk' => 0.0, 'month_miete' => 0.0, 'month_bank' => 0.0, 'month_kosten' => 0.0];
 
             return $key;
         };
@@ -63,15 +63,20 @@ class SollPlan
                 if ($c === null) {
                     continue;
                 }
-                $miete = (float) $c['rent_cold'] + (float) $c['parking'] + (float) $c['garage'] + (float) $c['furniture'];
+                $kalt = (float) $c['rent_cold'];
+                $zusatz = (float) $c['parking'] + (float) $c['garage'] + (float) $c['furniture'];
+                $miete = $kalt + $zusatz;
                 $nk = (float) $c['prepay_operating'] + (float) $c['prepay_heating'];
-                $row = ['miete' => $miete, 'nk' => $nk, 'ust' => (float) $c['vat_amount'], 'gesamt' => (float) $c['total']];
+                $row = ['kalt' => $kalt, 'zusatz' => $zusatz, 'miete' => $miete, 'nk' => $nk, 'ust' => (float) $c['vat_amount'], 'gesamt' => (float) $c['total']];
                 foreach ($row as $k => $v) {
                     $months[$i][$k] += $v;
                     $objects[$key][$k] += $v;
                 }
                 if ($i === $nowMonth) {
                     $objects[$key]['month_miete'] += (float) $c['total'];
+                    $objects[$key]['month_kalt'] += $kalt;
+                    $objects[$key]['month_zusatz'] += $zusatz;
+                    $objects[$key]['month_nk'] += $nk;
                     if (! $counted) {
                         $objects[$key]['units']++;
                         $counted = true;
