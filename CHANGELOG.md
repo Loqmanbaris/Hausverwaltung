@@ -2,6 +2,11 @@
 
 Neueste Pakete zuerst. Die Beschreibung steht auch im CRM beim jeweiligen Paket.
 
+## KI-Antwort und KI-Schlüssel im E-Mail-Bereich
+1. Beim Antworten im Posteingang gibt es oben „✨ KI-Antwort“: Die KI schreibt einen Antwortentwurf auf die E-Mail. Was man vorher über „Mit freundlichen Grüßen“ ins Feld schreibt, gilt als Stichpunkte. Gruß, Signatur und Zitat bleiben stehen; ein zweiter Tipp macht es rückgängig. Gesendet wird nie automatisch.
+2. Der KI-Schlüssel lässt sich jetzt unter „E-Mail einrichten“ → „KI-Assistent“ eintragen (verschlüsselt gespeichert) und mit „KI prüfen“ testen – ohne Server-Zugang. ANTHROPIC_API_KEY in der .env gilt weiter vorrangig.
+3. Der Knopf „✨ KI“ an Textfeldern war ohne Schlüssel unsichtbar; jetzt ist er immer da und sagt, was fehlt. Klarere Fehler bei falschem Schlüssel oder fehlendem Guthaben. Keine Migration.
+
 ## Kaltmiete in der Soll-Übersicht
 1. Oben je eine Kachel „Kaltmiete im Monat“ und „Kaltmiete im Jahr“ neben „Miete gesamt“.
 2. In jeder Haus-Karte („Trägt sich das Haus?“) wird die Miete aufgeteilt: Kaltmiete, Stellplatz/Garage/Möblierung, NK-Vorauszahlung.

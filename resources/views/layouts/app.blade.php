@@ -257,8 +257,8 @@ document.addEventListener('keydown',function(e){var m=document.getElementById('p
   });
 })();
 </script>
-@if (auth()->check() && \App\Support\Ai\TextImprover::configured())
+@auth
   @include('partials.ki-text')
-@endif
+@endauth
 </body>
 </html>
